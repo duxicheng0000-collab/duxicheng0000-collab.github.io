@@ -1,0 +1,2657 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" href="data:," />
+    <title>3D 圣诞空间 · 冬夜穹顶大厅</title>
+    <style>
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #060d18;
+        font-family: "Songti SC", "STSong", "Noto Serif SC", serif; color: #f3e9d2;
+        touch-action: none; overscroll-behavior: none; }
+      #scene { position: fixed; inset: 0; }
+      #scene canvas { display: block; touch-action: none; }
+      #vignette { position: fixed; inset: 0; pointer-events: none; z-index: 3;
+        background: radial-gradient(ellipse at center, transparent 55%, rgba(2,6,14,.42) 100%); }
+      .plate { background: rgba(8,14,24,.58); border: 1px solid rgba(232,195,122,.28);
+        backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-radius: 10px; }
+      #titleCard { position: fixed; top: max(12px, env(safe-area-inset-top)); left: 12px; z-index: 10;
+        padding: 9px 14px 8px; pointer-events: none; }
+      #titleCard h1 { margin: 0; font-size: 17px; letter-spacing: .14em; font-weight: 600; color: #f6e7c3; }
+      #titleCard p { margin: 3px 0 0; font-size: 11.5px; letter-spacing: .08em; color: rgba(243,233,210,.72);
+        font-family: -apple-system, "PingFang SC", sans-serif; }
+      #walkBtn { position: fixed; top: max(12px, env(safe-area-inset-top)); right: 12px; z-index: 10;
+        min-height: 44px; padding: 10px 16px; font: 600 14px/1 -apple-system, "PingFang SC", sans-serif;
+        letter-spacing: .06em; color: #ffe9b0; background: rgba(94,22,34,.72);
+        border: 1px solid rgba(232,195,122,.55); border-radius: 999px; cursor: pointer; }
+      #walkBtn:active { transform: scale(.97); }
+      #walkBtn.walking { background: rgba(30,52,38,.8); color: #cfe8cf; }
+      #soundBtn { position: fixed; right: 12px; z-index: 10;
+        top: calc(max(12px, env(safe-area-inset-top)) + 54px);
+        min-height: 32px; padding: 6px 11px; font: 600 11.5px/1 -apple-system, "PingFang SC", sans-serif;
+        letter-spacing: .06em; color: rgba(243,233,210,.85); background: rgba(8,14,24,.4);
+        border: 1px solid rgba(232,195,122,.22); border-radius: 999px; cursor: pointer;
+        backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+      #soundBtn:active { transform: scale(.97); }
+      #soundBtn.off { color: rgba(243,233,210,.45); border-color: rgba(232,195,122,.18); }
+      #creditBtn { position: fixed; right: 12px; z-index: 10;
+        bottom: calc(14px + env(safe-area-inset-bottom));
+        min-height: 26px; padding: 4px 9px; font: 500 10px/1 -apple-system, "PingFang SC", sans-serif;
+        letter-spacing: .05em; color: rgba(243,233,210,.55); background: rgba(8,14,24,.34);
+        border: 1px solid rgba(232,195,122,.16); border-radius: 999px; cursor: pointer;
+        backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
+      #credit { position: fixed; right: 12px; z-index: 10;
+        bottom: calc(54px + env(safe-area-inset-bottom));
+        max-width: min(350px, 84vw); padding: 8px 11px;
+        font: 10.5px/1.6 -apple-system, "PingFang SC", sans-serif;
+        color: rgba(243,233,210,.8); }
+      #credit[hidden] { display: none; }
+      #credit a { color: rgba(232,195,122,.9); text-decoration: none; }
+      #caption { position: fixed; left: 50%; transform: translateX(-50%); z-index: 10;
+        bottom: calc(20px + env(safe-area-inset-bottom)); max-width: min(92vw, 560px);
+        padding: 9px 18px; text-align: center; font-size: 15px; letter-spacing: .1em; line-height: 1.55;
+        color: #f6e7c3; pointer-events: none; transition: opacity .6s; }
+      #bellBtn { position: fixed; right: min(6.5vw, 80px); z-index: 11;
+        bottom: calc(64px + env(safe-area-inset-bottom)); min-height: 48px; padding: 12px 26px;
+        font: 600 15px/1 -apple-system, "PingFang SC", sans-serif; letter-spacing: .1em;
+        color: rgba(246,231,195,.5); background: rgba(20,30,44,.6);
+        border: 1px solid rgba(232,195,122,.25); border-radius: 999px; cursor: pointer;
+        transition: all .45s; white-space: nowrap; display: none; }
+      #bellBtn.show { display: block; }
+      #bellBtn.near { color: #2a1c05; background: linear-gradient(180deg, #f4d98c, #dfae54);
+        border-color: #ffe9b0; box-shadow: 0 0 26px rgba(244,217,140,.55); animation: pulse 1.6s infinite; }
+      #bellBtn:disabled { cursor: default; }
+      @keyframes pulse { 0%,100% { box-shadow: 0 0 18px rgba(244,217,140,.4);} 50% { box-shadow: 0 0 34px rgba(244,217,140,.75);} }
+      #crosshair { position: fixed; left: 50%; top: 50%; width: 5px; height: 5px; margin: -2.5px;
+        border-radius: 50%; background: rgba(255,240,200,.75); box-shadow: 0 0 6px rgba(255,220,150,.8);
+        z-index: 9; pointer-events: none; }
+      .pad { position: fixed; z-index: 10; display: grid; gap: 6px; user-select: none; -webkit-user-select: none; }
+      .pad button { width: 50px; height: 50px; border-radius: 14px; border: 1px solid rgba(232,195,122,.3);
+        background: rgba(8,14,24,.55); color: #f3e9d2; font-size: 19px; cursor: pointer;
+        backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+      .pad button:active, .pad button.on { background: rgba(232,195,122,.32); }
+      #movePad { left: 12px; bottom: calc(14px + env(safe-area-inset-bottom)); touch-action: none;
+        -webkit-touch-callout: none;
+        grid-template-columns: repeat(3, 50px); grid-template-rows: repeat(3, 50px); }
+      #movePad button { pointer-events: none; }
+      #movePad .up { grid-column: 2; grid-row: 1; } #movePad .left { grid-column: 1; grid-row: 2; }
+      #movePad .down { grid-column: 2; grid-row: 3; } #movePad .right { grid-column: 3; grid-row: 2; }
+      #movePad .padCore { grid-column: 2; grid-row: 2; width: 50px; height: 50px; border-radius: 14px;
+        border: 1px solid rgba(232,195,122,.13); background: rgba(8,14,24,.3); position: relative; }
+      #movePad .padCore::after { content: ''; position: absolute; left: 50%; top: 50%; width: 8px; height: 8px;
+        margin: -4px 0 0 -4px; border-radius: 50%; background: rgba(232,195,122,.35); }
+      #hint { position: fixed; left: 50%; transform: translateX(-50%); z-index: 9;
+        top: max(12px, env(safe-area-inset-top)); padding: 7px 16px; font-size: 12.5px;
+        letter-spacing: .08em; color: rgba(243,233,210,.85); pointer-events: none;
+        font-family: -apple-system, "PingFang SC", sans-serif; white-space: nowrap;
+        transition: opacity .9s; }
+      #hint .hint-mobile { display: none; }
+      :root { --hud-bottom: env(safe-area-inset-bottom, 0px); }
+      @media (max-width: 820px), (pointer: coarse) {
+        :root { --hud-bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(96px, 12.5dvh, 112px)); }
+        #titleCard { padding: 10px 11px; }
+        #titleCard h1 { font-size: 15px; letter-spacing: .07em; }
+        #titleCard p { display: none; }
+        #walkBtn { padding-inline: 12px; font-size: 13px; }
+        #soundBtn { min-height: 44px; }
+        #hint { left: 12px; top: calc(max(12px, env(safe-area-inset-top)) + 55px);
+          transform: none; max-width: calc(100vw - 112px); white-space: normal;
+          font-size: 11.5px; padding: 7px 9px; }
+        #hint .hint-desktop { display: none; }
+        #hint .hint-mobile { display: inline; }
+        #movePad { --pad-key: clamp(40px, 12vw, 48px);
+          bottom: calc(var(--hud-bottom) + 8px); gap: 5px;
+          grid-template-columns: repeat(3, var(--pad-key)); grid-template-rows: repeat(3, var(--pad-key)); }
+        #movePad button, #movePad .padCore { width: var(--pad-key); height: var(--pad-key); }
+        .plate, .pad button, #soundBtn, #creditBtn { backdrop-filter: none; -webkit-backdrop-filter: none; }
+        .plate { background-color: rgba(8,14,24,.82); }
+        #vignette { opacity: .45; }
+        #creditBtn { bottom: calc(var(--hud-bottom) + 8px); min-height: 40px; }
+        #credit { bottom: calc(var(--hud-bottom) + 56px); width: min(235px, 58vw); }
+        #bellBtn { left: auto; right: 12px; transform: none; bottom: calc(var(--hud-bottom) + 67px);
+          padding-inline: 12px; letter-spacing: .01em; font-size: 13px; }
+        #caption { bottom: calc(var(--hud-bottom) + 166px); width: max-content; max-width: calc(100vw - 36px);
+          font-size: 13px; padding: 7px 10px; text-wrap: pretty; }
+      }
+      @media (max-height: 720px) and (min-width: 821px) and (pointer: fine) {
+        #movePad, #creditBtn { bottom: calc(94px + var(--hud-bottom)); }
+        #credit { bottom: calc(130px + var(--hud-bottom)); }
+        #bellBtn { bottom: calc(102px + var(--hud-bottom)); }
+        #caption { bottom: calc(162px + var(--hud-bottom)); }
+      }
+      @media (prefers-reduced-motion: reduce) { #bellBtn.near { animation: none; } }
+      #err { position: fixed; left: 12px; right: 12px; top: calc(64px + env(safe-area-inset-top)); z-index: 50; display: none;
+        background: rgba(90,10,20,.92); color: #ffe1e1; padding: 10px 14px; border-radius: 8px;
+        font: 12px/1.5 monospace; white-space: pre-wrap; pointer-events: none; }
+      #fadeIn { position: fixed; inset: 0; display: grid; place-items: center; padding: 20px;
+        background: #071321; color: #e8d5ae; z-index: 40; font-size: 14px; letter-spacing: .1em;
+        transition: opacity .7s ease; }
+      #fadeIn.hide { opacity: 0; pointer-events: none; }
+      @media (prefers-reduced-motion: reduce) { #fadeIn { transition: none; } }
+    </style>
+  </head>
+  <body>
+    <div id="scene"></div>
+    <div id="vignette"></div>
+    <div id="crosshair"></div>
+
+    <div id="titleCard" class="plate">
+      <h1>冬夜圣诞大厅</h1>
+      <p>拱廊 · 穹顶 · 六层楼高的圣诞树</p>
+    </div>
+    <div id="hint" class="plate"><span class="hint-desktop">点击画面锁定视角 · WASD / 方向键走动 · 鼠标环顾 · 走到钟楼按 E 点亮</span><span class="hint-mobile">手指滑动屏幕转视角 · 按住左下键区滑动走动</span></div>
+    <button id="walkBtn" type="button">走向圣诞树 →</button>
+    <button id="soundBtn" type="button">声音：开</button>
+
+    <div id="caption" class="plate">细雪飘进拱廊，脚下的薄雪映着暖光——拐角处，只看得见几根挂着金灯的松枝。</div>
+    <button id="bellBtn" type="button" disabled>轻碰钟楼 · 点亮圣诞树</button>
+    <button id="creditBtn" type="button">录音来源 · 授权</button>
+    <div id="credit" class="plate" hidden>真实录音（仅转码／循环）：背景《<a href="https://sheetsound.com/music/silent-night-piano" target="_blank" rel="noopener">Silent Night</a>》、点亮《Christmas Eve Lights》、点亮后《Jingle Bells》— <a href="https://sheetsound.com/music/christmas" target="_blank" rel="noopener">SheetSound 圣诞合集</a>（免费使用）；钟声 — <a href="https://upload.wikimedia.org/wikipedia/commons/transcoded/e/e4/Churchbells.ogg/Churchbells.ogg.mp3" target="_blank" rel="noopener">勒沃库森教堂钟实录</a>（Wikimedia Commons）；壁炉声 — <a href="https://sonicdictionary.duke.edu/sites/sonicdictionary.duke.edu/files/site-files/55459047b553625889f54f6d8795e85b.wav" target="_blank" rel="noopener">Freesound CC0 实录 · martats</a>（Duke Sonic Dictionary）</div>
+
+    <div id="movePad" class="pad" aria-label="移动">
+      <button type="button" class="up" data-dir="f" aria-label="向前">▲</button>
+      <button type="button" class="left" data-dir="l" aria-label="向左">◀</button>
+      <div class="padCore" aria-hidden="true"></div>
+      <button type="button" class="down" data-dir="b" aria-label="向后">▼</button>
+      <button type="button" class="right" data-dir="r" aria-label="向右">▶</button>
+    </div>
+    <div id="err"></div>
+    <div id="fadeIn" role="status">正在准备圣诞空间…</div>
+
+    <script src="assets/music0.js"></script>
+<script src="assets/music1.js"></script>
+<script src="assets/music2.js"></script>
+<script src="assets/music3.js"></script>
+<script src="assets/eve0.js"></script>
+<script src="assets/eve1.js"></script>
+<script src="assets/jingle0.js"></script>
+<script src="assets/jingle1.js"></script>
+<script src="assets/jingle2.js"></script>
+<script src="assets/fire0.js"></script>
+<script src="assets/bell0.js"></script>
+    <script src="assets/three.js"></script>
+    <script>
+    (function(){
+    'use strict';
+    var errBox = document.getElementById('err');
+    window.onerror = function(msg, src, line){ errBox.style.display='block';
+      errBox.textContent = '出错了：' + msg + ' (' + line + ')'; return false; };
+    window.addEventListener('unhandledrejection', function(e){ errBox.style.display='block';
+      errBox.textContent = '出错了：' + (e.reason && e.reason.message || e.reason); });
+
+    var REDUCED = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var IS_MOBILE = (window.matchMedia && window.matchMedia('(pointer: coarse)').matches) || window.innerWidth <= 820;
+
+    /* ================= Renderer / Scene / Camera ================= */
+    var container = document.getElementById('scene');
+    var renderer = new THREE.WebGLRenderer({ antialias: !IS_MOBILE, powerPreference: 'high-performance' });
+    var TARGET_PR = Math.min(window.devicePixelRatio || 1, IS_MOBILE ? 1.4 : 1.5);
+    var curPR = Math.min(IS_MOBILE ? 1.18 : 1, TARGET_PR);
+    renderer.setPixelRatio(curPR);
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.shadowMap.enabled = !IS_MOBILE;
+    renderer.shadowMap.autoUpdate = false;
+    renderer.shadowMap.needsUpdate = !IS_MOBILE;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = IS_MOBILE ? 1.24 : 1.12;
+    var BASE_EXPOSURE = renderer.toneMappingExposure;   /* the star-ignition flash pulses exposure around this and always returns to it */
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    container.appendChild(renderer.domElement);
+
+    var scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x081426);
+    scene.fog = new THREE.FogExp2(0x0a1828, 0.0058);
+
+    var camera = new THREE.PerspectiveCamera(68, window.innerWidth/window.innerHeight, 0.1, 400);
+    var EYE = 1.66;
+
+    /* Environment reflections come from a cube camera of this very scene
+       (assigned to the bauble / gold materials once the tree is built). */
+
+    /* ================= Palette / materials ================= */
+    var C = {
+      pine: 0x1b4f31, pineDark: 0x123c24, pineLight: 0x256b41,
+      burgundy: 0x6e1423, burgundyDeep: 0x4d0d18,
+      gold: 0xd9a94f, champagne: 0xe8c37a, warmWhite: 0xffd9a0,
+      stone: 0x8a7f72, stoneDark: 0x4c4238, wood: 0x4a3421,
+      snow: 0xeef3f8, night: 0x0a1a30
+    };
+    function mat(color, rough, metal, extra){
+      var m;
+      if (metal && metal > 0.05){
+        m = new THREE.MeshStandardMaterial({ color: color, roughness: rough==null?0.85:rough, metalness: metal });
+      } else {
+        m = new THREE.MeshLambertMaterial({ color: color });
+      }
+      if (extra) for (var k in extra) m[k] = extra[k];
+      return m;
+    }
+    /* subtle mottled textures so large stone / plaster surfaces are not
+       flat color fields under warm light */
+    function noiseTexture(base, flecks, n, streak){
+      var cv = document.createElement('canvas'); cv.width = cv.height = 256;
+      var g = cv.getContext('2d'); g.fillStyle = base; g.fillRect(0,0,256,256);
+      for (var i=0;i<n;i++){
+        g.fillStyle = flecks[i % flecks.length];
+        g.globalAlpha = 0.05 + Math.random()*0.09;
+        var w = 2 + Math.random()*22, h = streak ? 1 + Math.random()*3 : 2 + Math.random()*10;
+        g.fillRect(Math.random()*256, Math.random()*256, w, h);
+      }
+      g.globalAlpha = 1;
+      var t = new THREE.CanvasTexture(cv);
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    }
+    var stoneTex = noiseTexture('#8a7f72', ['#6f6355','#9c9081','#7d7263'], 900, false);
+    var wallTex = noiseTexture('#57453a', ['#46362c','#66503f','#3d2d23'], 1100, true);
+    var stoneMat = mat(C.stone, 0.95), stoneDarkMat = mat(C.stoneDark, 0.95);
+    stoneMat.map = stoneTex; stoneMat.color.set(0xe2dacb); stoneMat.needsUpdate = true;
+    var woodMat = mat(C.wood, 0.8), snowMat = mat(C.snow, 0.92);
+    snowMat.color.set(0xe9eff8);
+    /* faint mottling on the snow so the big flat blanket is not one
+       uniform field (a flat field bands / shimmers badly on screens) */
+    var snowTex = noiseTexture('#eef3f8', ['#dde7f0','#ffffff','#ccd9e6'], 800, false);
+    snowTex.repeat.set(5, 5);
+    snowMat.map = snowTex; snowMat.needsUpdate = true;
+    var goldMat = mat(C.gold, 0.32, 0.9);
+    var pineMat = mat(C.pine, 0.9), pineDarkMat = mat(C.pineDark, 0.95);
+
+    /* ---- static batching: merge static geometry per material into single
+       meshes (identical visuals, a fraction of the draw calls) ---- */
+    var batchBuckets = {};
+    var _bp = new THREE.Vector3(), _bq = new THREE.Quaternion(), _bs = new THREE.Vector3(), _be = new THREE.Euler();
+    function xform(x, y, z, ry, sx, sy, sz, rx, rz){
+      _be.set(rx||0, ry||0, rz||0); _bq.setFromEuler(_be);
+      _bp.set(x||0, y||0, z||0); _bs.set(sx==null?1:sx, sy==null?1:sy, sz==null?1:sz);
+      return new THREE.Matrix4().compose(_bp, _bq, _bs);
+    }
+    function batchAddM(key, material, geo, m4){
+      var g = geo.clone(); g.applyMatrix4(m4);
+      var b = batchBuckets[key] || (batchBuckets[key] = { mat: material, geos: [] });
+      b.geos.push(g);
+    }
+    function batchAdd(key, material, geo, x, y, z, ry, sx, sy, sz, rx, rz){
+      batchAddM(key, material, geo, xform(x, y, z, ry, sx, sy, sz, rx, rz));
+    }
+    function batchBuild(parent){
+      for (var k in batchBuckets){
+        var b = batchBuckets[k];
+        if (THREE.BufferGeometryUtils && THREE.BufferGeometryUtils.mergeGeometries){
+          var merged = THREE.BufferGeometryUtils.mergeGeometries(b.geos, false);
+          var mesh = new THREE.Mesh(merged, b.mat);
+          mesh.castShadow = true; mesh.receiveShadow = true;
+          (parent||scene).add(mesh);
+        } else {
+          b.geos.forEach(function(g){
+            var m2 = new THREE.Mesh(g, b.mat); (parent||scene).add(m2);
+          });
+        }
+      }
+      batchBuckets = {};
+    }
+
+    /* Soft round sprite texture (snow / glow) */
+    function discTexture(inner, outer){
+      var cv = document.createElement('canvas'); cv.width = cv.height = 64;
+      var g = cv.getContext('2d'); var gr = g.createRadialGradient(32,32,2,32,32,30);
+      gr.addColorStop(0, inner); gr.addColorStop(1, outer);
+      g.fillStyle = gr; g.fillRect(0,0,64,64);
+      var t = new THREE.CanvasTexture(cv); return t;
+    }
+    var softDisc = discTexture('rgba(255,255,255,1)','rgba(255,255,255,0)');
+    var glowTex = discTexture('rgba(255,225,160,1)','rgba(255,180,60,0)');
+
+    /* ================= Lights =================
+       Cool moonlight through the dome is the key light (and the only
+       shadow caster); warm sources stay local and modest so nothing
+       blows out and every pool of light has a visible source. */
+    var hemiLight = new THREE.HemisphereLight(0x8ba9cd, 0x8c6655, IS_MOBILE ? 1.42 : 1.21);
+    scene.add(hemiLight);
+    var ambLight = new THREE.AmbientLight(0x777784, IS_MOBILE ? 0.48 : 0.30);
+    scene.add(ambLight);
+    var HEMI_BASE = hemiLight.intensity, AMB_BASE = ambLight.intensity;
+    var moonLight = new THREE.DirectionalLight(0xb9ceee, 0.86);
+    moonLight.position.set(-30, 46, -18);
+    moonLight.castShadow = !IS_MOBILE;
+    moonLight.shadow.mapSize.set(1536, 1536);
+    moonLight.shadow.camera.left = -26; moonLight.shadow.camera.right = 26;
+    moonLight.shadow.camera.top = 26; moonLight.shadow.camera.bottom = -26;
+    moonLight.shadow.camera.near = 8; moonLight.shadow.camera.far = 130;
+    moonLight.shadow.bias = -0.0006;
+    moonLight.shadow.normalBias = 0.035;
+    scene.add(moonLight);
+    var bounceLight = new THREE.DirectionalLight(0xd6bba0, 0.27);
+    bounceLight.position.set(4, 6, 17);
+    scene.add(bounceLight);
+    var MOON_BASE = moonLight.intensity, BOUNCE_BASE = bounceLight.intensity;
+
+    function warmPoint(x,y,z,intensity,dist,color){
+      var L = new THREE.PointLight(color||0xffbe78, intensity, dist||0, 1.9);
+      L.position.set(x,y,z); scene.add(L); return L;
+    }
+
+    /* ================= Sky, stars, moon ================= */
+    (function sky(){
+      var cv = document.createElement('canvas'); cv.width = 4; cv.height = 256;
+      var g = cv.getContext('2d'); var gr = g.createLinearGradient(0,0,0,256);
+      gr.addColorStop(0, '#040b1a'); gr.addColorStop(0.55, '#0a1e38'); gr.addColorStop(1, '#16304f');
+      g.fillStyle = gr; g.fillRect(0,0,4,256);
+      var tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+      var skyMesh = new THREE.Mesh(new THREE.SphereGeometry(170, 32, 18),
+        new THREE.MeshBasicMaterial({ map: tex, side: THREE.BackSide, fog: false }));
+      scene.add(skyMesh);
+      var n = 1100, pos = new Float32Array(n*3);
+      for (var i=0;i<n;i++){
+        var th = Math.random()*Math.PI*2, ph = Math.acos(Math.random()*0.92);
+        var r = 158;
+        pos[i*3] = r*Math.sin(ph)*Math.cos(th); pos[i*3+1] = r*Math.cos(ph)+2; pos[i*3+2] = r*Math.sin(ph)*Math.sin(th);
+      }
+      var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos,3));
+      var stars = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xcfe0ff, size: 0.85,
+        map: softDisc, transparent: true, opacity: 0.9, depthWrite: false, fog: false, sizeAttenuation: true }));
+      scene.add(stars);
+      var moon = new THREE.Mesh(new THREE.CircleGeometry(4.2, 32),
+        new THREE.MeshBasicMaterial({ color: 0xe8eef7, fog: false }));
+      moon.position.set(-72, 74, -105); moon.lookAt(0,10,0); scene.add(moon);
+      var moonGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xaFC4e8,
+        transparent: true, opacity: 0.35, depthWrite: false, fog: false }));
+      moonGlow.scale.set(34,34,1); moonGlow.position.copy(moon.position); scene.add(moonGlow);
+    })();
+
+    /* Exterior snow ground (seen through dome / arcade) */
+    var outerGround = new THREE.Mesh(new THREE.CircleGeometry(165, 40),
+      mat(0xb9c9dc, 1));
+    outerGround.rotation.x = -Math.PI/2; outerGround.position.y = -0.05; scene.add(outerGround);
+
+    /* ================= HALL ================= */
+    var HALL_R = 20, DOME_R = HALL_R - 0.02, DOME_Y = 6.35;
+    var ENTRY_Z = 17.6, ENTRY_HALF = 2.6;
+    var HALL_GAP = Math.acos(ENTRY_Z / HALL_R);
+    var COLS = [];
+    for (var ci2 = 0; ci2 < 12; ci2++){
+      var aCol = ci2 * Math.PI/6 + Math.PI/12;
+      var colR = HALL_R - 0.7, czCol = Math.cos(aCol) * colR;
+      if (czCol < ENTRY_Z - 1.0) COLS.push({ x: Math.sin(aCol) * colR, z: czCol, a: aCol });
+    }
+    /* floor */
+    (function hallFloor(){
+      /* 1024² canvas + anisotropy: at 512² the inlaid brass rings were
+         ~3 px strokes stretched over a 40 m floor — they read as blurry
+         glowing bands of uneven width (user: "地上的两个圈画质太低") */
+      var cv = document.createElement('canvas'); cv.width = cv.height = 1024;
+      var g = cv.getContext('2d');
+      g.fillStyle = '#5d4c3c'; g.fillRect(0,0,1024,1024);
+      for (var i=0;i<5200;i++){ g.fillStyle = 'rgba('+(140+Math.random()*60|0)+','+(120+Math.random()*40|0)+','+(95+Math.random()*30|0)+','+(Math.random()*0.13)+')';
+        g.fillRect(Math.random()*1024, Math.random()*1024, 3.2, 3.2); }
+      var tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      var floorGeo = new THREE.CircleGeometry(HALL_R, 112);
+      var fp = floorGeo.attributes.position;
+      for (var v = 0; v < fp.count; v++) fp.setY(v, Math.max(fp.getY(v), -ENTRY_Z - 0.24));
+      var floor = new THREE.Mesh(floorGeo,
+        new THREE.MeshLambertMaterial({ map: tex }));
+      floor.rotation.x = -Math.PI/2; floor.receiveShadow = true; scene.add(floor);
+      /* snowy blanket under tree + town */
+      var blanket = new THREE.Mesh(new THREE.CircleGeometry(11.8, 48), snowMat);
+      blanket.rotation.x = -Math.PI/2; blanket.position.y = 0.03; blanket.receiveShadow = true; scene.add(blanket);
+      var rug = new THREE.Mesh(new THREE.RingGeometry(11.85, 12.6, 96), mat(C.burgundyDeep, 0.92));
+      rug.rotation.x = -Math.PI/2; rug.position.y = 0.021; scene.add(rug);
+      var brassMat = new THREE.MeshStandardMaterial({ color: 0xc8a76b, roughness: 0.38,
+        metalness: 0.55, emissive: 0x65451c, emissiveIntensity: 0.20 });
+      [12.66, 15.42, 18.47].forEach(function(r, i){
+        var gap = r > ENTRY_Z - 0.27 ? Math.acos((ENTRY_Z - 0.27)/r) : 0;
+        [r, r + 0.115].forEach(function(radius, line){
+          var width = line ? 0.031 : 0.057;
+          var trim = new THREE.Mesh(new THREE.RingGeometry(radius-width, radius+width, 160, 1,
+            Math.PI/2 + gap, Math.PI*2 - 2*gap), brassMat);
+          trim.rotation.x = Math.PI/2;
+          trim.material.side = THREE.DoubleSide;
+          trim.position.y = i ? 0.007 : 0.024;
+          trim.receiveShadow = true;
+          scene.add(trim);
+        });
+      });
+      /* packed-snow stepping path through the town ring to the tree */
+      var path = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 5.9),
+        new THREE.MeshLambertMaterial({ color: 0xd7e2f0 }));
+      path.rotation.x = -Math.PI/2; path.position.set(0, 0.045, 9.25);
+      path.receiveShadow = true; scene.add(path);
+    })();
+
+    /* walls with a doorway gap to the south (+Z) */
+    (function hallWalls(){
+      var wallMat = mat(0x3d2f26, 0.92);
+      wallMat.map = wallTex; wallMat.color.set(0xe9dbc4); wallMat.side = THREE.BackSide;
+      var span = Math.PI*2 - HALL_GAP*2;
+      var seg = new THREE.Mesh(new THREE.CylinderGeometry(HALL_R, HALL_R, 6.4, 88, 1, true, HALL_GAP, span), wallMat);
+      seg.position.y = 3.2; seg.receiveShadow = true; scene.add(seg);
+      var corniceGeo = new THREE.TorusGeometry(HALL_R-0.05, 0.11, 8, 88, span);
+      corniceGeo.rotateZ(HALL_GAP - Math.PI/2);
+      var cornice = new THREE.Mesh(corniceGeo, goldMat);
+      cornice.rotation.x = Math.PI/2; cornice.position.y = DOME_Y; scene.add(cornice);
+      var baseMat = stoneDarkMat.clone(); baseMat.side = THREE.BackSide;
+      var base = new THREE.Mesh(new THREE.CylinderGeometry(HALL_R-0.02, HALL_R-0.02, 0.46, 88, 1, true, HALL_GAP, span), baseMat);
+      base.position.y = 0.23; scene.add(base);
+      var colShaftGeo = new THREE.CylinderGeometry(0.42, 0.5, 6.4, 24);
+      var colCapGeo = new THREE.BoxGeometry(1.15, 0.32, 1.15);
+      var colFootGeo = new THREE.BoxGeometry(1.2, 0.3, 1.2);
+      COLS.forEach(function(col, i){
+        batchAdd('colShaft', stoneMat, colShaftGeo, col.x, 3.2, col.z);
+        batchAdd('colCap', goldMat, colCapGeo, col.x, 6.3, col.z, col.a);
+        batchAdd('colFoot', stoneDarkMat, colFootGeo, col.x, 0.15, col.z, col.a);
+        if (i % 2 === 0){
+          var orb = new THREE.Mesh(new THREE.SphereGeometry(0.11, 10, 10),
+            new THREE.MeshBasicMaterial({ color: 0xffd9a0 }));
+          orb.position.set(Math.sin(col.a)*(HALL_R-1.35), 3.4, Math.cos(col.a)*(HALL_R-1.35));
+          scene.add(orb);
+        }
+      });
+
+      // The straight wall replaces the southern arc behind the arcade.
+      var west = -Math.sqrt(HALL_R*HALL_R - ENTRY_Z*ENTRY_Z) - 0.14, east = 11.05;
+      var portal = new THREE.Shape();
+      portal.moveTo(west, 0); portal.lineTo(-ENTRY_HALF, 0); portal.lineTo(-ENTRY_HALF, 3.46);
+      portal.absellipse(0, 3.46, ENTRY_HALF, 1.06, Math.PI, 0, true);
+      portal.lineTo(ENTRY_HALF, 0); portal.lineTo(east, 0); portal.lineTo(east, 6.4);
+      portal.lineTo(west, 6.4); portal.closePath();
+      var portalGeo = new THREE.ExtrudeGeometry(portal, { depth: 0.5, curveSegments: 28, bevelEnabled: false });
+      batchAdd('doorWall', stoneMat, portalGeo, 0, 0, ENTRY_Z - 0.25);
+      var oval = new THREE.TorusGeometry(ENTRY_HALF, 0.095, 8, 48, Math.PI);
+      oval.scale(1, 1.06/ENTRY_HALF, 1.08);
+      for (var side = -1; side <= 1; side += 2){
+        var faceZ = ENTRY_Z + side*0.27;
+        batchAdd('doorTrim', goldMat, oval, 0, 3.46, faceZ);
+        [-1, 1].forEach(function(dir){
+          batchAdd('doorTrim', goldMat, new THREE.BoxGeometry(0.13, 3.46, 0.12), dir*ENTRY_HALF, 1.73, faceZ);
+        });
+      }
+      [-1, 1].forEach(function(dir){
+        batchAdd('portalPilaster', stoneMat, new THREE.BoxGeometry(0.34, 3.46, 0.78), dir*2.81, 1.73, ENTRY_Z);
+        batchAdd('colFoot', stoneDarkMat, new THREE.BoxGeometry(0.43, 0.18, 0.88), dir*2.81, 0.09, ENTRY_Z);
+        batchAdd('colCap', goldMat, new THREE.BoxGeometry(0.44, 0.16, 0.85), dir*2.81, 3.44, ENTRY_Z);
+      });
+      batchBuild(scene);
+      warmPoint(10, 5, -8, 13, 24);
+      warmPoint(-13, 4.5, 7, 14, 24);
+      warmPoint(13, 4.5, 7, 14, 24);
+    })();
+
+    /* glass dome + ribs */
+    var domeGroup = new THREE.Group(); scene.add(domeGroup);
+    (function dome(){
+      var glass = new THREE.Mesh(new THREE.SphereGeometry(DOME_R, 64, 28, 0, Math.PI*2, 0, Math.PI/2),
+        new THREE.MeshBasicMaterial({ color: 0x7fa8d8, transparent: true, opacity: 0.10,
+          side: THREE.BackSide, depthWrite: false }));
+      glass.position.y = DOME_Y; glass.renderOrder = 5; domeGroup.add(glass);
+      var ribMat = mat(0x8b735c, 0.56, 0.68, { emissive: new THREE.Color(0x2b1d14), emissiveIntensity: 0.35 });
+      for (var i=0;i<12;i++){
+        var rib = new THREE.Mesh(new THREE.TorusGeometry(DOME_R, 0.075, 6, 40, Math.PI), ribMat);
+        rib.position.y = DOME_Y; rib.rotation.y = (i/12)*Math.PI; domeGroup.add(rib);
+      }
+      [0.22, 0.45, 0.68].forEach(function(t){
+        var r = DOME_R*Math.cos(t*Math.PI/2), y = DOME_Y + DOME_R*Math.sin(t*Math.PI/2);
+        var ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.07, 6, 56), ribMat);
+        ring.rotation.x = Math.PI/2; ring.position.y = y; domeGroup.add(ring);
+      });
+      var sill = new THREE.Shape();
+      sill.moveTo(-DOME_R*Math.sin(HALL_GAP), ENTRY_Z);
+      sill.absarc(0, 0, DOME_R, Math.PI/2+HALL_GAP, Math.PI/2-HALL_GAP, true);
+      sill.closePath();
+      var entranceSill = new THREE.Mesh(new THREE.ShapeGeometry(sill, 28), ribMat);
+      entranceSill.rotation.x = Math.PI/2;
+      entranceSill.material.side = THREE.DoubleSide;
+      entranceSill.position.y = DOME_Y; domeGroup.add(entranceSill);
+      /* apex cap in the same dark bronze as the ribs, small and sunk
+         into the rib convergence — the old 0.55 gold ball caught the
+         star light head-on and read from below as one glaring orange
+         dot parked exactly at the apex */
+      var crown = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 10), ribMat);
+      crown.position.y = DOME_Y + DOME_R - 0.10; domeGroup.add(crown);
+    })();
+
+    /* ================= CORRIDOR (拱廊) ================= */
+    function box(w,h,d,material,x,y,z,parent){
+      var m = new THREE.Mesh(new THREE.BoxGeometry(w,h,d), material);
+      m.position.set(x,y,z); m.castShadow = true; m.receiveShadow = true;
+      (parent||scene).add(m); return m;
+    }
+    (function corridor(){
+      var g = new THREE.Group(); scene.add(g);
+      function strip(w,d,x,z){
+        var f = new THREE.Mesh(new THREE.PlaneGeometry(w,d), snowMat);
+        f.rotation.x = -Math.PI/2; f.position.set(x, 0.012, z); f.receiveShadow = true; g.add(f);
+      }
+      strip(5.7, 12.1, 8, 30.3);
+      strip(13.7, 6.48, 4, 21.01);
+      box(0.4, 4.6, 18.8, stoneMat, 10.85, 2.3, 27.0, g);
+      box(0.4, 4.6, 11.85, stoneMat, 5.15, 2.3, 30.275, g);
+      box(5.9, 4.6, 0.4, stoneMat, 8, 2.3, 36.4, g);
+      box(8.0, 4.6, 0.4, stoneMat, 1.15, 2.3, 24.35, g);
+      box(0.4, 4.6, 6.8, stoneMat, -2.85, 2.3, 20.95, g);
+      var ceilMat = mat(0x34251c, 0.95);
+      box(5.9, 0.22, 12.10, ceilMat, 8, 4.70, 30.37, g);
+      box(13.9, 0.22, 6.52, ceilMat, 4.0, 4.70, 21.06, g);
+      /* arch ribs + columns along the walk (batched). The span now
+         reaches wall to wall (r = 2.62, feet at x ±2.62 → 5.38/10.62):
+         each foot is a pier half-sunk into the corridor wall face, so
+         the arch springs OUT of the walls instead of standing as two
+         loose posts in the lane with a ring floating between them.
+         Spring line dropped to 1.72 so the wider arc still clears the
+         ceiling slab (apex 4.49 < 4.595). */
+      var archTorGeo = new THREE.TorusGeometry(2.62, 0.15, 8, 28, Math.PI);
+      var archColGeo = new THREE.BoxGeometry(0.42, 1.72, 0.42);
+      var archShadeGeo = new THREE.ConeGeometry(0.3, 0.3, 8);
+      var archBulbGeo = new THREE.SphereGeometry(0.11, 10, 10);
+      var bulbMat = new THREE.MeshBasicMaterial({ color: 0xffd9a0 });
+      function arch(x, z, rotY){
+        var gm = xform(x, 0, z, rotY);
+        function put(key, material, geo, lx, ly, lz){
+          batchAddM(key, material, geo, gm.clone().multiply(xform(lx, ly, lz, 0)));
+        }
+        put('archStone', stoneMat, archTorGeo, 0, 1.72, 0);
+        put('archStone', stoneMat, archColGeo, -2.62, 0.86, 0);
+        put('archStone', stoneMat, archColGeo, 2.62, 0.86, 0);
+        put('archGold', goldMat, archShadeGeo, 0, 3.82, 0);
+        put('archBulb', bulbMat, archBulbGeo, 0, 3.6, 0);
+        var halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xffc978,
+          transparent: true, opacity: 0.15, depthWrite: false }));
+        halo.scale.set(0.85,0.85,1); halo.position.set(x, 3.6, z); g.add(halo);
+      }
+      arch(8, 33.5, 0); arch(8, 29, 0); arch(8, 24.8, 0);
+      warmPoint(1.4, 3.1, 20.7, 25, 11);
+      warmPoint(7.6, 3.35, 22.5, 26, 12);
+      warmPoint(8, 3.8, 29.5, 24, 13);
+      /* pine swag garlands — the corner tease (batched). Built from
+         overlapping foliage blobs along a sagging curve, so they read as
+         a draped garland from any angle (the old fanned cones read as a
+         green fan with a row of dots). Lights/berries sit ON the foliage,
+         jittered — never in a neat arc below it. Local +Z faces the room. */
+      var boughBlobGeo = new THREE.SphereGeometry(0.115, 8, 7);
+      var boughNeedleGeo = new THREE.ConeGeometry(0.045, 0.17, 5);
+      var boughDotGeo = new THREE.SphereGeometry(0.03, 6, 6);
+      var boughBerryGeo = new THREE.SphereGeometry(0.034, 6, 6);
+      var dotMat = new THREE.MeshBasicMaterial({ color: 0xffcf7d });
+      var berryMat = mat(0xa31621, 0.5);
+      var bowMat = mat(C.burgundy, 0.75);
+      function swagY(u){ return -0.36*(1 - Math.pow(2*u - 1, 2)); }
+      function bough(x, y, z, s, rotY){
+        var gm = xform(x, y, z, rotY, s, s, s);
+        var NB = 15;
+        for (var i=0;i<NB;i++){
+          var u = i/(NB-1);
+          /* foliage masses are stretched along the swag's tangent and
+             tilted with its slope, and short needle cones fan out of
+             them — the garland reads as draped pine, not a string of
+             green beads (user note on the wreaths) */
+          var slope = Math.atan(1.24*(2*u - 1))*0.85;
+          var bs = 0.9 + Math.sin(i*5.7)*0.16 + (i%3)*0.06;
+          batchAddM(i%2 ? 'boughPine' : 'boughPineD', i%2 ? pineMat : pineDarkMat, boughBlobGeo,
+            gm.clone().multiply(xform(-0.58 + u*1.16, swagY(u) + Math.sin(i*7.3)*0.02,
+              0.05 + Math.sin(i*3.1)*0.03, 0, bs*1.45, bs*0.8, bs*0.6, 0, slope)));
+          if (i % 2 === 0){
+            batchAddM('boughPineD', pineDarkMat, boughNeedleGeo,
+              gm.clone().multiply(xform(-0.58 + u*1.16, swagY(u) - 0.05, 0.1, 0, 1, 1, 1, 1.15, slope*0.5)));
+          }
+        }
+        for (var j=0;j<7;j++){
+          var u2 = (j + 0.5)/7;
+          batchAddM('boughDot', dotMat, boughDotGeo,
+            gm.clone().multiply(xform(-0.58 + u2*1.16, swagY(u2) + 0.02, 0.13, 0)));
+        }
+        for (var bIdx=0;bIdx<5;bIdx++){
+          var u3 = 0.12 + bIdx*0.19;
+          batchAddM('boughBerry', berryMat, boughBerryGeo,
+            gm.clone().multiply(xform(-0.58 + u3*1.16, swagY(u3) + 0.05, 0.11, 0)));
+        }
+        for (var gIdx=0; gIdx<4; gIdx++){
+          var u4 = 0.2 + gIdx*0.2;
+          batchAddM('boughGold', goldMat, boughDotGeo,
+            gm.clone().multiply(xform(-0.58 + u4*1.16, swagY(u4) - 0.06, 0.12, 0, 1.25, 1.25, 1.25)));
+        }
+        /* bow at the swag's centre top */
+        batchAddM('boughBow', bowMat, boughBlobGeo, gm.clone().multiply(xform(-0.09, 0.10, 0.08, 0, 1.15, 0.5, 0.55, 0, 0.5)));
+        batchAddM('boughBow', bowMat, boughBlobGeo, gm.clone().multiply(xform(0.09, 0.10, 0.08, 0, 1.15, 0.5, 0.55, 0, -0.5)));
+        batchAddM('boughBow', bowMat, boughBerryGeo, gm.clone().multiply(xform(0, 0.09, 0.1, 0, 1.3, 1.3, 1.3)));
+      }
+      bough(5.46, 3.15, 27.2, 1.2, Math.PI/2);   /* A west wall, midway between the arches at z 24.8 / 29 — the old spot at z 24.6 was pierced by the z 24.8 arch column (photos 2/3) */
+      bough(4.55, 3.05, 24.08, 1.25, Math.PI);   /* B south wall — the corner tease: gold-lit boughs are what shows from corridor A before the turn; the tree itself stays hidden until the doorway */
+      bough(2.55, 2.6, 24.08, 0.95, Math.PI);    /* B south wall, lower */
+      bough(-2.58, 3.1, 21.9, 1.15, Math.PI/2);  /* B west cap wall — greets the westward leg of B */
+      bough(10.56, 3.3, 27.3, 1.05, -Math.PI/2); /* A east wall, likewise moved clear of the z 24.8 arch column */
+      bough(-3.7, 3.25, 17.9, 1.1, 0);           /* flanking the hall doorway */
+      bough(3.7, 3.25, 17.9, 1.1, 0);
+      bough(7.0, 3.14, 17.9, 1.15, 0);
+      batchBuild(g);
+    })();
+
+    /* ================= THE TREE ================= */
+    var TREE_H = 18.2;
+    var treeGroup = new THREE.Group(); scene.add(treeGroup);
+    var lightData = [];   /* {y, ny} per tree light instance */
+    var starGroup, starMat, starLight, starGlow, treeGlowLight, treeGlowPts, bulbColors, riseRings;
+    var reflPoints, reflMat, reflDelay, reflBright;
+    var fxFlash, fxRing, fxWave, fxBurst, fxBurstPos, fxBurstVel, fxBurstVel0, fxCross, fxBeam, fxDust, fxDustPos, fxDustSeed;
+    var fxCrown, fxCrownCore, fxRays, fxRayMat;
+    var captureReflection = function(){}, reflectedLit = false;
+    (function tree(){
+      /* trunk + skirt */
+      var trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.62, 2.4, 10), mat(0x3a2716, 0.95));
+      trunk.position.y = 1.2; trunk.castShadow = true; treeGroup.add(trunk);
+      var skirt = new THREE.Mesh(new THREE.CylinderGeometry(5.95, 6.2, 0.3, 40), mat(C.burgundyDeep, 0.98));
+      skirt.position.y = 0.15; skirt.receiveShadow = true; treeGroup.add(skirt);
+      var skirtTrim = new THREE.Mesh(new THREE.TorusGeometry(6.05, 0.05, 6, 48), goldMat);
+      skirtTrim.rotation.x = Math.PI/2; skirtTrim.position.y = 0.3; treeGroup.add(skirtTrim);
+
+      /* layered foliage with jittered silhouette */
+      var tiers = 11;
+      var canopyFace = pineMat.clone();
+      canopyFace.color.setHex(0x24503b);
+      canopyFace.emissive.setHex(0x204233);
+      canopyFace.emissiveIntensity = IS_MOBILE ? 0.72 : 0.56;
+      var canopyAlt = canopyFace.clone(); canopyAlt.color.setHex(0x1d4734);
+      var canopyBack = pineDarkMat.clone();
+      canopyBack.emissive.setHex(0x1f3a2e);
+      canopyBack.emissiveIntensity = IS_MOBILE ? 0.65 : 0.51;
+      for (var t=0;t<tiers;t++){
+        var f = t/(tiers-1);
+        var r = 5.6*Math.pow(1-f, 0.82) + 0.35;
+        var y = 1.1 + f*(TREE_H-2.6);
+        var h = 2.6 - f*0.9;
+        var geo = new THREE.ConeGeometry(r, h, 56, 4);
+        var p = geo.attributes.position;
+        for (var vi=0; vi<p.count; vi++){
+          var vx = p.getX(vi), vy = p.getY(vi), vz = p.getZ(vi);
+          var ang = Math.atan2(vz, vx);
+          var n = Math.sin(ang*7 + t*2.3)*0.07 + Math.sin(ang*13 + vy*3)*0.035;
+          var rr = Math.sqrt(vx*vx+vz*vz);
+          if (rr > 0.05){ var s = 1 + n*(rr/r); p.setX(vi, vx*s); p.setZ(vi, vz*s); }
+          if (vy < -h*0.28) p.setY(vi, vy - Math.random()*0.11);
+        }
+        geo.computeVertexNormals();
+        batchAdd(t%2 ? 'foliageA' : 'foliageB', t%2 ? canopyFace : canopyAlt, geo, 0, y + h/2, 0, t*0.4);
+        /* darker inner cone for depth */
+        batchAdd('foliageInner', canopyBack, new THREE.ConeGeometry(r*0.8, h*0.94, 24), 0, y + h/2, 0, t*0.4 + 0.2);
+      }
+      /* snow dusting on tier tops */
+      var dustMat = new THREE.MeshStandardMaterial({ color: 0xdfeaf4, roughness: 1, transparent: true, opacity: 0.34 });
+      for (var s2=0;s2<tiers-1;s2++){
+        var f2 = s2/(tiers-1);
+        var r2 = 5.6*Math.pow(1-f2, 0.82)*0.82;
+        batchAdd('foliageDust', dustMat, new THREE.ConeGeometry(r2, 0.5, 30),
+          0, 1.1 + f2*(TREE_H-2.6) + 2.15 - f2*0.7, 0);
+      }
+
+      // Low-poly needle sprays give the tier silhouettes depth in moonlight.
+      var seed = 7;
+      function rnd(){ seed = (seed*16807) % 2147483647; return (seed-1)/2147483646; }
+      function canopyR(y){ return 5.62*Math.pow(Math.max(0.025, 1-(y-1.1)/(TREE_H-1.0)), 0.85) + 0.33; }
+      var sprayPieces = [];
+      var up = new THREE.Vector3(0,1,0);
+      for (var needle = 0; needle < 7; needle++){
+        var tip = new THREE.Vector3((needle-3)*0.075, Math.cos(needle*2.4)*0.14 + 0.11, 0.3 + 0.065*needle);
+        var blade = new THREE.ConeGeometry(0.040, tip.length(), 3, 1, true);
+        blade.applyMatrix4(new THREE.Matrix4().compose(tip.clone().multiplyScalar(0.5),
+          new THREE.Quaternion().setFromUnitVectors(up, tip.normalize()), new THREE.Vector3(1,1,1)));
+        sprayPieces.push(blade);
+      }
+      var sprays = new THREE.InstancedMesh(THREE.BufferGeometryUtils.mergeGeometries(sprayPieces),
+        new THREE.MeshLambertMaterial({color: 0xffffff, side: THREE.DoubleSide}), IS_MOBILE ? 460 : 770);
+      var dummy = new THREE.Object3D(), col = new THREE.Color();
+      for (var sn = 0; sn < sprays.count; sn++){
+        var sy = 1.12 + rnd()*16.0, sa = rnd()*Math.PI*2, size = 0.58 + rnd()*0.65;
+        var root = canopyR(sy)*(0.80 + rnd()*0.11) - size*0.11;
+        dummy.position.set(root*Math.sin(sa), sy, root*Math.cos(sa));
+        dummy.rotation.set(-0.08 + rnd()*0.43, sa, rnd()*0.8 - 0.4, 'YXZ');
+        dummy.scale.set(size, size, size*(0.65 + canopyR(sy)*0.13));
+        dummy.updateMatrix(); sprays.setMatrixAt(sn, dummy.matrix);
+        col.setHSL(0.39 + rnd()*0.03, 0.30 + rnd()*0.12, 0.042 + rnd()*0.043);
+        sprays.setColorAt(sn, col);
+      }
+      treeGroup.add(sprays);
+
+      // Points retain thousands of distinct bulbs and their halos on both render tiers.
+      var COUNT = REDUCED ? 1600 : (IS_MOBILE ? 2200 : 2900);
+      var bulbPos = new Float32Array(COUNT*3);
+      bulbColors = new THREE.BufferAttribute(new Float32Array(COUNT*3), 3);
+      bulbColors.setUsage(THREE.DynamicDrawUsage);
+      var goldBulb = new THREE.Color(0xffdca4);
+      for (var i=0;i<COUNT;i++){
+        var fy = Math.pow(rnd(), 1.15);
+        var yy = 1.39 + fy*(TREE_H-1.95);
+        var aa = rnd()*Math.PI*2 + fy*9.0;
+        var rad = canopyR(yy)*(0.87 + rnd()*0.13) + 0.04;
+        bulbPos.set([Math.cos(aa)*rad, yy, Math.sin(aa)*rad], i*3);
+        var base = 0.68 + rnd()*0.68;
+        col.copy(goldBulb).multiplyScalar(base*0.22);
+        bulbColors.setXYZ(i, col.r, col.g, col.b);
+        lightData.push({ y: yy, base: base, seed: rnd()*Math.PI*2 });
+      }
+      var bgeo = new THREE.BufferGeometry();
+      bgeo.setAttribute('position', new THREE.BufferAttribute(bulbPos, 3));
+      bgeo.setAttribute('color', bulbColors);
+      var bulbCore = new THREE.Points(bgeo, new THREE.PointsMaterial({ size: 0.115, map: softDisc,
+        transparent: true, opacity: 0.94, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true }));
+      treeGlowPts = new THREE.Points(bgeo, new THREE.PointsMaterial({ size: 0.30, map: softDisc,
+        transparent: true, opacity: 0.19, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true }));
+      treeGlowPts.renderOrder = 3; bulbCore.renderOrder = 4;
+      treeGroup.add(treeGlowPts, bulbCore);
+
+      var ribbonMat = new THREE.MeshPhysicalMaterial({ color: 0xb23449, roughness: 0.83, metalness: 0.05,
+        sheen: 1, sheenColor: new THREE.Color(0x9f304b), sheenRoughness: 0.65,
+        side: THREE.DoubleSide, vertexColors: true });
+      for (var rb=0; rb<3; rb++){
+        var rp = [], rc = [], ix = [], uvR = [], widthSteps = 8, ribbonSteps = 152;
+        for (var k=0;k<=ribbonSteps;k++){
+          var u = k/ribbonSteps, phase = rb*Math.PI*2/3;
+          var a = phase + u*12.65 + Math.sin(u*12+phase)*0.16;
+          var centerY = 1.94 + u*(TREE_H-3.4) - 0.24*Math.sin(u*19+phase) - 0.13*Math.cos(u*31+phase);
+          var rr = canopyR(centerY) + 0.13 + 0.09*Math.cos(u*24+phase);
+          var wide = (0.32 + 0.10*Math.sin(u*8+phase)**2) * Math.min(1, 0.38 + 7*u, 0.4 + 7*(1-u));
+          for (var j=0;j<=widthSteps;j++){
+            var across = j/widthSteps - 0.5;
+            var bend = Math.cos(across*Math.PI)*0.043 + across*Math.sin(u*25+phase)*0.17;
+            rp.push((rr+bend)*Math.cos(a+across*0.094), centerY+across*wide, (rr+bend)*Math.sin(a+across*0.094));
+            var edge = (j===0 || j===widthSteps) ? 0.74 : 0.36 + 0.23*Math.cos(across*Math.PI);
+            rc.push(edge + 0.12, edge*0.50, edge*0.57);
+            uvR.push(u, across+0.5);
+            if (k && j){
+              var q = k*(widthSteps+1)+j, p0 = q-widthSteps-1;
+              ix.push(p0-1, q-1, q, p0-1, q, p0);
+            }
+          }
+        }
+        var fabric = new THREE.BufferGeometry();
+        fabric.setAttribute('position', new THREE.Float32BufferAttribute(rp,3));
+        fabric.setAttribute('color', new THREE.Float32BufferAttribute(rc,3));
+        fabric.setAttribute('uv', new THREE.Float32BufferAttribute(uvR,2));
+        fabric.setIndex(ix); fabric.computeVertexNormals();
+        treeGroup.add(new THREE.Mesh(fabric, ribbonMat));
+      }
+
+      /* ornaments */
+      var goldOrb = new THREE.MeshPhysicalMaterial({ color: 0xe8c37a, roughness: 0.12, metalness: 1, envMapIntensity: 1.6 });
+      var redOrb = new THREE.MeshPhysicalMaterial({ color: 0x8e1626, roughness: 0.16, metalness: 0.35, envMapIntensity: 1.2, clearcoat: 0.7 });
+      var greenOrb = new THREE.MeshPhysicalMaterial({ color: 0x1d5a38, roughness: 0.2, metalness: 0.3, envMapIntensity: 1.1, clearcoat: 0.6 });
+      var orbMats = [goldOrb, redOrb, greenOrb, goldOrb, redOrb];
+      var orbGeo = new THREE.SphereGeometry(1, 14, 12);
+      var orbBuckets = ['orbGold', 'orbRed', 'orbGreen', 'orbGold', 'orbRed'];
+      for (var o=0;o<34;o++){
+        var oy = 1.7 + Math.pow(rnd(), 1.4)*(TREE_H-5.5);
+        var oR = 5.6*Math.pow(1-(oy-1.1)/(TREE_H-1.5), 0.82) + 0.32;
+        var oa = rnd()*Math.PI*2;
+        var os = 0.13 + rnd()*0.1;
+        batchAdd(orbBuckets[o%orbBuckets.length], orbMats[o%orbMats.length], orbGeo,
+          Math.cos(oa)*oR, oy, Math.sin(oa)*oR, 0, os, os, os);
+      }
+      /* hero glass baubles at eye level — real scene reflection via cube camera */
+      var glassMat = new THREE.MeshPhysicalMaterial({ color: 0xf3e2b8, roughness: 0.03, metalness: 1,
+        envMapIntensity: 1.38 });
+      var heroBaubles = [];
+      var heroSpots = [ [4.9, 1.85, 0.5], [-3.4, 2.0, 3.9], [1.8, 1.75, -4.6], [-4.6, 1.9, -2.2], [0.4, 1.8, 5.0, 0.34], [-1.6, 1.8, 5.05, 0.3] ];
+      heroSpots.forEach(function(hs){
+        var br = hs[3] || 0.27;   /* the two south baubles are the big mirrors you inspect up close */
+        var b = new THREE.Mesh(new THREE.SphereGeometry(br, 28, 22), glassMat);
+        b.position.set(hs[0], hs[1], hs[2]); treeGroup.add(b); heroBaubles.push(b);
+        var cap2 = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.1, 8), goldMat);
+        cap2.position.set(hs[0], hs[1]+br+0.03, hs[2]); treeGroup.add(cap2);
+        var thread = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, 0.5, 4), goldMat);
+        thread.position.set(hs[0], hs[1]+br+0.28, hs[2]); treeGroup.add(thread);
+      });
+
+      /* gifts under the tree (batched) */
+      var giftCols = [C.burgundy, 0x1d5a38, 0xd9a94f, 0x274b73, 0x7a4a21];
+      var giftMats = giftCols.map(function(c){ return mat(c, 0.6); });
+      for (var gi=0; gi<15; gi++){
+        var ga = rnd()*Math.PI*2, gr2 = 5.0 + rnd()*0.9;
+        var gw = 0.4 + rnd()*0.35, gh = 0.26 + rnd()*0.2;
+        var gm2 = xform(Math.cos(ga)*gr2, 0.3, Math.sin(ga)*gr2, rnd()*Math.PI);
+        batchAddM('gift' + (gi%giftCols.length), giftMats[gi%giftCols.length],
+          new THREE.BoxGeometry(gw, gh, gw*0.8), gm2.clone().multiply(xform(0, gh/2, 0, 0)));
+        batchAddM('giftRibbon', goldMat, new THREE.BoxGeometry(gw+0.02, gh+0.02, 0.07),
+          gm2.clone().multiply(xform(0, gh/2, 0, 0)));
+        batchAddM('giftRibbon', goldMat, new THREE.BoxGeometry(0.07, gh+0.02, gw*0.8+0.02),
+          gm2.clone().multiply(xform(0, gh/2, 0, 0)));
+      }
+
+      /* the star */
+      var shape = new THREE.Shape();
+      for (var sp=0; sp<10; sp++){
+        var sang = (sp/10)*Math.PI*2 + Math.PI/2, sr = sp%2===0 ? 0.85 : 0.36;
+        var sx = Math.cos(sang)*sr, sy = Math.sin(sang)*sr;
+        if (sp===0) shape.moveTo(sx, sy); else shape.lineTo(sx, sy);
+      }
+      shape.closePath();
+      starMat = new THREE.MeshStandardMaterial({ color: 0xd9a94f, emissive: 0xffad4a,
+        emissiveIntensity: 0.3, roughness: 0.25, metalness: 0.9 });
+      var starRim = new THREE.ExtrudeGeometry(shape, { depth: 0.115, bevelEnabled: true,
+        bevelThickness: 0.04, bevelSize: 0.035, bevelSegments: 2 });
+      var facetPos = [], facetCol = [];
+      var facetTints = [0xe7ab49, 0xffdb8d, 0xf2b956, 0xba742e, 0xe8a44d];
+      for (var face = -1; face <= 1; face += 2){
+        for (var si=0; si<10; si++){
+          var a0 = Math.PI/2 + si*Math.PI/5, a1 = a0 + Math.PI/5;
+          var r0 = si%2 ? 0.36 : 0.85, r1 = si%2 ? 0.85 : 0.36;
+          var p1 = [Math.cos(a0)*r0, Math.sin(a0)*r0, face*(si%2 ? 0.085 : 0.12)];
+          var p2 = [Math.cos(a1)*r1, Math.sin(a1)*r1, face*(si%2 ? 0.12 : 0.085)];
+          facetPos.push(0, 0, face*0.29, ...(face > 0 ? p1 : p2), ...(face > 0 ? p2 : p1));
+          col.setHex(facetTints[(si+Math.floor(si/2))%5]);
+          for (var corner=0; corner<3; corner++) facetCol.push(col.r, col.g, col.b);
+        }
+      }
+      var facets = new THREE.BufferGeometry();
+      facets.setAttribute('position', new THREE.Float32BufferAttribute(facetPos, 3));
+      facets.setAttribute('color', new THREE.Float32BufferAttribute(facetCol, 3));
+      facets.computeVertexNormals();
+      starMat.color.setHex(0xffffff); starMat.vertexColors = true;
+      starMat.metalness = 0.61; starMat.roughness = 0.30;
+      starGroup = new THREE.Group();
+      starGroup.position.set(0, TREE_H + 0.43, 0);
+      var rim = new THREE.Mesh(starRim, goldMat); rim.position.z = -0.0575;
+      starGroup.add(rim, new THREE.Mesh(facets, starMat));
+      starGroup.scale.setScalar(1.24); treeGroup.add(starGroup);
+      /* dedicated halo texture with a long soft tail — the shared glow
+         disc fell off too fast, so at full opacity its rim read as a
+         flat circular patch pasted behind the star */
+      var starGlowTex = (function(){
+        var cv = document.createElement('canvas'); cv.width = cv.height = 128;
+        var g = cv.getContext('2d');
+        var gr = g.createRadialGradient(64,64,2,64,64,62);
+        gr.addColorStop(0, 'rgba(255,236,180,0.95)');
+        gr.addColorStop(0.3, 'rgba(255,214,130,0.42)');
+        gr.addColorStop(0.65, 'rgba(255,186,96,0.13)');
+        gr.addColorStop(1, 'rgba(255,180,90,0)');
+        g.fillStyle = gr; g.fillRect(0,0,128,128);
+        return new THREE.CanvasTexture(cv);
+      })();
+      starGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: starGlowTex, color: 0xffd98a,
+        transparent: true, opacity: 0.02, depthWrite: false }));
+      starGlow.scale.set(3.4, 3.4, 1); starGlow.position.set(0, TREE_H + 0.55, 0); treeGroup.add(starGlow);
+      starLight = new THREE.PointLight(0xffc978, 0, 48, 1.5);
+      starLight.visible = true;
+      starLight.position.set(0, TREE_H + 0.4, 0); treeGroup.add(starLight);
+
+      /* ---- ignition FX (all cheap additive sprites/points — no new
+         real-time lights): a one-frame-bright flash, an expanding
+         shockwave ring, a long cross sparkle on the star, a soft
+         beam rising to the dome, and gold dust drifting down from
+         the crown. All driven from fxT in updateTreeLights. ---- */
+      var fxY = TREE_H + 0.55;
+      fxFlash = new THREE.Sprite(new THREE.SpriteMaterial({ map: starGlowTex, color: 0xffe9b0,
+        transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+      fxFlash.scale.set(12, 12, 1); fxFlash.position.set(0, fxY, 0); fxFlash.renderOrder = 8; treeGroup.add(fxFlash);
+      var ringTex = (function(){
+        var cv = document.createElement('canvas'); cv.width = cv.height = 256;
+        var g = cv.getContext('2d');
+        g.strokeStyle = 'rgba(255,225,160,1)'; g.lineWidth = 10;
+        g.shadowColor = 'rgba(255,200,110,0.9)'; g.shadowBlur = 22;
+        g.beginPath(); g.arc(128, 128, 104, 0, Math.PI*2); g.stroke();
+        return new THREE.CanvasTexture(cv);
+      })();
+      fxRing = new THREE.Sprite(new THREE.SpriteMaterial({ map: ringTex, color: 0xffd98a,
+        transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+      fxRing.scale.set(2, 2, 1); fxRing.position.set(0, fxY, 0); fxRing.renderOrder = 8; treeGroup.add(fxRing);
+      /* true 3-D shockwave: a thin gold torus in the star's horizontal
+         plane, expanding at ≈11.8 m/s — the same speed the dome-glint
+         delays below are tuned to (delay = distance × 0.085), so the
+         visible wave front and the glass lighting sweep stay locked
+         together as the wave crosses the dome shell */
+      fxWave = new THREE.Mesh(new THREE.TorusGeometry(1, 0.024, 8, 72),
+        new THREE.MeshBasicMaterial({ color: 0xffcf7d, transparent: true, opacity: 0,
+          blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
+      fxWave.rotation.x = Math.PI/2; fxWave.position.set(0, fxY, 0);
+      fxWave.renderOrder = 8; fxWave.visible = false; treeGroup.add(fxWave);
+      /* radial spark burst: gold sparks thrown outward from the star
+         at ignition, with drag and gravity — the explosive beat
+         between the flash and the slow dust drift that follows */
+      var BURST_N = REDUCED ? 60 : (IS_MOBILE ? 110 : 170);
+      fxBurstPos = new Float32Array(BURST_N*3); fxBurstVel = new Float32Array(BURST_N*3);
+      fxBurstVel0 = new Float32Array(BURST_N*3);
+      for (var bi=0; bi<BURST_N; bi++){
+        var bth = Math.random()*Math.PI*2, bph = Math.acos(2*Math.random()-1);
+        var bsp = 3.2 + Math.random()*6.5;
+        fxBurstVel[bi*3]   = fxBurstVel0[bi*3]   = Math.sin(bph)*Math.cos(bth)*bsp;
+        fxBurstVel[bi*3+1] = fxBurstVel0[bi*3+1] = Math.cos(bph)*bsp*0.72 + 1.6;
+        fxBurstVel[bi*3+2] = fxBurstVel0[bi*3+2] = Math.sin(bph)*Math.sin(bth)*bsp;
+        fxBurstPos[bi*3] = 0; fxBurstPos[bi*3+1] = fxY; fxBurstPos[bi*3+2] = 0;
+      }
+      var burstGeo = new THREE.BufferGeometry();
+      burstGeo.setAttribute('position', new THREE.BufferAttribute(fxBurstPos, 3));
+      fxBurst = new THREE.Points(burstGeo, new THREE.PointsMaterial({ color: 0xffd98a, size: 0.17,
+        map: softDisc, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+      fxBurst.renderOrder = 8; fxBurst.visible = false; treeGroup.add(fxBurst);
+      var crossTex = (function(){
+        var cv = document.createElement('canvas'); cv.width = cv.height = 256;
+        var g = cv.getContext('2d');
+        function streak(horizontal){
+          var gr = horizontal ? g.createLinearGradient(0, 128, 256, 128) : g.createLinearGradient(128, 0, 128, 256);
+          gr.addColorStop(0, 'rgba(255,190,100,0)');
+          gr.addColorStop(0.5, 'rgba(255,240,200,0.95)');
+          gr.addColorStop(1, 'rgba(255,190,100,0)');
+          g.fillStyle = gr;
+          if (horizontal) g.fillRect(0, 124, 256, 8); else g.fillRect(124, 0, 8, 256);
+        }
+        streak(true); streak(false);
+        var core = g.createRadialGradient(128, 128, 2, 128, 128, 34);
+        core.addColorStop(0, 'rgba(255,246,214,0.9)'); core.addColorStop(1, 'rgba(255,214,130,0)');
+        g.fillStyle = core; g.fillRect(0, 0, 256, 256);
+        return new THREE.CanvasTexture(cv);
+      })();
+      fxCross = new THREE.Sprite(new THREE.SpriteMaterial({ map: crossTex, color: 0xffe2a0,
+        transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+      fxCross.scale.set(4.2, 4.2, 1); fxCross.position.set(0, fxY, 0); fxCross.renderOrder = 8; treeGroup.add(fxCross);
+      /* soft beam: crossed planes carrying a 2-D falloff texture
+         (fades at BOTH side edges, at the foot, and toward the top
+         where it dissolves into the crown halo). The pre-fix beam was
+         a 9.5 m open cylinder textured with a 1-D vertical gradient —
+         its silhouette edges never faded, so from any side it read as
+         a hard-edged grey-white sheet pasted above the star. This beam
+         keeps what the user loved about that version — a full-height
+         column of light from the star all the way up to the dome
+         apex, with a bright gathering at the top — but every edge is
+         soft, it is warm gold throughout, and after the ignition surge
+         it SETTLES into a steady glow instead of fading away: the top
+         of the hall stays lit for as long as the tree is lit. */
+      var beamTex = (function(){
+        var W = 128, H = 256;
+        var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        var g = cv.getContext('2d');
+        var img = g.createImageData(W, H);
+        for (var j=0; j<H; j++){
+          var ny = j/(H-1);                    /* 0 = top of plane, 1 = bottom (at the star) */
+          /* bright at the star, still clearly present mid-column, and
+             lifting again near the top where the column pours into the
+             crown halo — but dissolving to nothing at the very top
+             edge itself, so no hard rim can ever show */
+          var vert = Math.pow(ny, 1.4)*0.82 + Math.pow(1 - ny, 3)*0.30;
+          if (ny < 0.05) vert *= ny/0.05;
+          if (ny > 0.93) vert *= 1 - (ny - 0.93)/0.07*0.3;   /* soften the foot where it meets the star glow */
+          for (var i2=0; i2<W; i2++){
+            var hx = Math.sin(Math.PI * i2/(W-1));
+            var a = vert * hx*hx * 255;
+            var o = (j*W + i2)*4;
+            img.data[o] = 255; img.data[o+1] = 216; img.data[o+2] = 150; img.data[o+3] = a;
+          }
+        }
+        g.putImageData(img, 0, 0);
+        return new THREE.CanvasTexture(cv);
+      })();
+      var beamMat = new THREE.MeshBasicMaterial({ map: beamTex, color: 0xffd98a, transparent: true, opacity: 0,
+        side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+      fxBeam = new THREE.Group();
+      /* three planes at 60° to each other (was two at 90°): the column
+         reads as a volume of light from every azimuth, never as one
+         flat sheet seen edge-on. Height 7.9 m centred 3.85 m above
+         the star spans the full star→apex distance (≈7.6 m) — the
+         foot sits in the star glow, the top dissolves in the crown. */
+      [0, Math.PI/3, 2*Math.PI/3].forEach(function(ry){
+        var plane = new THREE.Mesh(new THREE.PlaneGeometry(4.6, 7.9), beamMat);
+        plane.rotation.y = ry; plane.renderOrder = 7; fxBeam.add(plane);
+      });
+      fxBeam.material = beamMat;   /* shared material: the sequence code drives fxBeam.material.opacity as before */
+      fxBeam.position.set(0, fxY + 3.85, 0); fxBeam.renderOrder = 7; treeGroup.add(fxBeam);
+      /* ---- the crown at the dome top: where the column lands ----
+         Two nested sprites of the long-tail halo texture — a wide,
+         soft radiant wash (≈14 m across, so its falloff is a glow,
+         never a disc with an edge) plus a smaller warm core. Nothing
+         here is a point or a cluster of points: the old apex blob was
+         ~1,700 glint points ray-projected into one tight disc, and
+         the fix that removed it also removed the whole top effect.
+         These sprites ARE the top effect, rebuilt soft: additive,
+         gold, capped opacity, no white. */
+      var APEX_Y = DOME_Y + DOME_R - 0.18;
+      fxCrown = new THREE.Sprite(new THREE.SpriteMaterial({ map: starGlowTex, color: 0xffd98a,
+        transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      fxCrown.scale.set(14, 14, 1); fxCrown.position.set(0, APEX_Y, 0);
+      fxCrown.renderOrder = 7; treeGroup.add(fxCrown);
+      fxCrownCore = new THREE.Sprite(new THREE.SpriteMaterial({ map: starGlowTex, color: 0xffeec2,
+        transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+      fxCrownCore.scale.set(6.2, 6.2, 1); fxCrownCore.position.set(0, APEX_Y - 0.25, 0);
+      fxCrownCore.renderOrder = 7; treeGroup.add(fxCrownCore);
+      /* rays spreading down the dome from the crown: twelve narrow
+         radial planes tilted ≈36° off vertical, following the first
+         stretch of the ribs, each carrying a gradient that is bright
+         at the crown and gone by its lower end, with the same soft
+         side falloff as the beam — no hard rectangle edges anywhere.
+         One shared material, twelve cheap quads, no new lights. */
+      var rayTex = (function(){
+        var W = 64, H = 256;
+        var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+        var g = cv.getContext('2d');
+        var img = g.createImageData(W, H);
+        for (var j=0; j<H; j++){
+          var ny = j/(H-1);                    /* 0 = top of plane (at the crown), 1 = lower end */
+          var vert = Math.pow(1 - ny, 1.7);
+          if (ny < 0.04) vert *= ny/0.04;      /* dissolve at the crown end too */
+          for (var i2=0; i2<W; i2++){
+            var hx = Math.sin(Math.PI * i2/(W-1));
+            var a = vert * hx*hx * 255;
+            var o = (j*W + i2)*4;
+            img.data[o] = 255; img.data[o+1] = 218; img.data[o+2] = 155; img.data[o+3] = a;
+          }
+        }
+        g.putImageData(img, 0, 0);
+        return new THREE.CanvasTexture(cv);
+      })();
+      fxRayMat = new THREE.MeshBasicMaterial({ map: rayTex, color: 0xffd98a, transparent: true, opacity: 0,
+        side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+      fxRays = new THREE.Group(); fxRays.position.set(0, APEX_Y, 0);
+      var RAY_LEN = 8.6, RAY_TILT = 0.63;
+      for (var rIdx=0; rIdx<12; rIdx++){
+        var pivot = new THREE.Group(); pivot.rotation.y = rIdx/12*Math.PI*2 + 0.13;
+        var ray = new THREE.Mesh(new THREE.PlaneGeometry(1.55, RAY_LEN), fxRayMat);
+        var dirX = Math.sin(RAY_TILT), dirY = -Math.cos(RAY_TILT);
+        ray.position.set(dirX*RAY_LEN/2, dirY*RAY_LEN/2, 0);
+        ray.rotation.z = RAY_TILT; ray.renderOrder = 6;
+        pivot.add(ray); fxRays.add(pivot);
+      }
+      fxRays.renderOrder = 6; treeGroup.add(fxRays);
+      var DUST_N = REDUCED ? 50 : (IS_MOBILE ? 70 : 130);
+      fxDustPos = new Float32Array(DUST_N*3); fxDustSeed = new Float32Array(DUST_N*2);
+      for (var di=0; di<DUST_N; di++){
+        var da = Math.random()*Math.PI*2, dr2 = Math.sqrt(Math.random())*4.6;
+        fxDustPos[di*3] = Math.cos(da)*dr2;
+        fxDustPos[di*3+1] = 15.8 + Math.random()*6.4;
+        fxDustPos[di*3+2] = Math.sin(da)*dr2;
+        fxDustSeed[di*2] = 0.14 + Math.random()*0.3;      /* fall speed */
+        fxDustSeed[di*2+1] = Math.random()*Math.PI*2;      /* sway phase */
+      }
+      var dustGeo = new THREE.BufferGeometry();
+      dustGeo.setAttribute('position', new THREE.BufferAttribute(fxDustPos, 3));
+      fxDust = new THREE.Points(dustGeo, new THREE.PointsMaterial({ color: 0xffd98a, size: 0.15,
+        map: softDisc, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+      fxDust.renderOrder = 7; treeGroup.add(fxDust);
+      treeGlowLight = warmPoint(0, 7.5, 0, 58, 30);   /* tree heart-glow, warms as it lights */
+      /* ground uplights washing the lower canopy from outside — the
+         heart-glow alone left the bottom tiers near-black even when lit
+         (report #7): pine green and burgundy ribbon need light that
+         actually strikes their outer faces */
+      warmPoint(0, 1.4, 8.8, 26, 18);
+      warmPoint(-8.6, 1.3, -3.5, 15, 17);
+      warmPoint(8.6, 1.3, -3.5, 15, 17);
+
+      /* Amber glints spread over the WHOLE inner glass. The old build
+         ray-projected bulb positions whose Y had been stretched ×2.82
+         (up to y≈61, far above the dome): every ray left the viewer
+         nearly vertical, so all ~1,700 points landed in a tight disc
+         around the apex — the white blob in the user's photo. Now the
+         points are placed directly on the dome shell, uniform by area
+         (cos θ stepped evenly, golden-angle azimuth), with a clear cap
+         at the very top (θ ≥ 0.30 rad) so nothing can pile up at the
+         apex. Brightness is per-point and dims toward the apex; the
+         lighting delay is the true distance from the star, so the
+         shockwave still lights them layer by layer, near to far. */
+      var paneBulbs = Math.floor(COUNT/5), rn = paneBulbs*3;
+      var rpos = new Float32Array(rn*3), rcol = new Float32Array(rn*3);
+      var paneRadius = DOME_R - 0.14;
+      reflDelay = new Float32Array(rn);
+      reflBright = new Float32Array(rn);
+      var cosTop = Math.cos(0.30), cosRim = Math.cos(1.38);
+      var starPos = starGroup.position;
+      for (var ri=0; ri<rn; ri++){
+        var frac = (ri + 0.5)/rn;
+        var cosT = cosTop + (cosRim - cosTop)*frac + (rnd() - 0.5)*0.014;
+        cosT = Math.max(cosRim, Math.min(cosTop, cosT));
+        var sinT = Math.sqrt(Math.max(0, 1 - cosT*cosT));
+        var az2 = ri*2.399963 + (rnd() - 0.5)*0.3;
+        var px = paneRadius*sinT*Math.cos(az2);
+        var py = DOME_Y + paneRadius*cosT;
+        var pz = paneRadius*sinT*Math.sin(az2);
+        rpos[ri*3] = px; rpos[ri*3+1] = py; rpos[ri*3+2] = pz;
+        var dxs = px - starPos.x, dys = py - starPos.y, dzs = pz - starPos.z;
+        reflDelay[ri] = Math.sqrt(dxs*dxs + dys*dys + dzs*dzs);
+        reflBright[ri] = (0.34 + rnd()*0.38) * (0.5 + 0.5*sinT);
+      }
+      var rgeo = new THREE.BufferGeometry();
+      rgeo.setAttribute('position', new THREE.BufferAttribute(rpos, 3));
+      rgeo.setAttribute('color', new THREE.BufferAttribute(rcol, 3));
+      reflMat = new THREE.PointsMaterial({ color: 0xffdca0, size: 0.21, map: softDisc, transparent: true,
+        opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true });
+      reflPoints = new THREE.Points(rgeo, reflMat); reflPoints.renderOrder = 6; reflPoints.visible = false; domeGroup.add(reflPoints);
+
+      var riseGeo = new THREE.TorusGeometry(1, 0.012, 4, 96);
+      riseGeo.rotateX(Math.PI/2);
+      riseRings = [0,1,2].map(function(){
+        var ring = new THREE.Mesh(riseGeo, new THREE.MeshBasicMaterial({ color: 0xffba66, transparent: true,
+          opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false }));
+        ring.visible = false; ring.renderOrder = 4; treeGroup.add(ring);
+        return ring;
+      });
+      riseRings.radiusAt = canopyR;
+
+      // A room-scale capture includes the full tree. Rotate the hero glass reflection
+      // so the tree is recognizable on the side the player approaches.
+      var cubeRT = new THREE.WebGLCubeRenderTarget(IS_MOBILE ? 128 : 224, { generateMipmaps: true,
+        minFilter: THREE.LinearMipmapLinearFilter });
+      var cubeCam = new THREE.CubeCamera(0.22, 130, cubeRT);
+      cubeCam.position.set(1.0, 2.1, 12.75); scene.add(cubeCam);
+      glassMat.envMap = cubeRT.texture;
+      glassMat.envMapRotation.y = Math.PI;
+      glassMat.needsUpdate = true;
+      [goldOrb, redOrb, greenOrb].forEach(function(m){
+        m.envMap = cubeRT.texture; m.needsUpdate = true; });
+      batchBuild(treeGroup);
+      var reflectingObjects = treeGroup.children.filter(function(o){ return o.material && o.material.envMap === cubeRT.texture; });
+      captureReflection = function(){
+        reflectingObjects.forEach(function(o){ o.visible = false; });
+        try {
+          cubeCam.update(renderer, scene);
+        } finally {
+          reflectingObjects.forEach(function(o){ o.visible = true; });
+        }
+        reflectedLit = seq.lit;
+      };
+    })();
+
+
+    /* ================= MINIATURE TOWN + CLOCK TOWER ================= */
+    var towerPos = new THREE.Vector3(0, 0, 8.8);
+    var bellGroup, towerGroup;
+    (function town(){
+      var townG = new THREE.Group(); scene.add(townG);
+      var wallCols = [0xe8dcc4, 0xc9a689, 0x9db38a, 0xd8b7a0, 0xb56a5e, 0x8fa3b8];
+      var winMat = new THREE.MeshBasicMaterial({ color: 0xffc46b });
+      var seed2 = 31; function rnd2(){ seed2 = (seed2*16807) % 2147483647; return (seed2-1)/2147483646; }
+      var wallMats = wallCols.map(function(c){ return mat(c, 0.85); });
+      var roofMatT = mat(C.burgundy, 0.8), doorMatT = mat(0x3a2716, 0.9);
+      function house(angle, w, h, d, colIdx){
+        var gm = xform(Math.sin(angle)*8.8, 0.05, Math.cos(angle)*8.8, angle);
+        function put(key, material, geo, lx, ly, lz, ry, sx, sy, sz, rx, rz){
+          batchAddM(key, material, geo, gm.clone().multiply(xform(lx, ly, lz, ry, sx, sy, sz, rx, rz)));
+        }
+        put('houseBody' + colIdx, wallMats[colIdx % wallMats.length], new THREE.BoxGeometry(w, h, d), 0, h/2, 0);
+        /* stone plinth + eaves board + corner boards, so a house is not
+           one bare coloured cube */
+        put('houseBase', stoneDarkMat, new THREE.BoxGeometry(w + 0.12, 0.15, d + 0.12), 0, 0.075, 0);
+        put('houseEave', doorMatT, new THREE.BoxGeometry(w + 0.18, 0.05, d + 0.18), 0, h + 0.02, 0);
+        put('houseTrim', snowMat, new THREE.BoxGeometry(0.05, h, 0.05), -w/2 + 0.03, h/2, d/2 + 0.01);
+        put('houseTrim', snowMat, new THREE.BoxGeometry(0.05, h, 0.05), w/2 - 0.03, h/2, d/2 + 0.01);
+        put('houseRoof', roofMatT, new THREE.ConeGeometry(Math.max(w,d)*0.78, h*0.62, 4), 0, h + h*0.31, 0, Math.PI/4);
+        put('houseSnow', snowMat, new THREE.ConeGeometry(Math.max(w,d)*0.8, h*0.2, 4), 0, h + h*0.52, 0, Math.PI/4);
+        put('houseDoorF', goldMat, new THREE.PlaneGeometry(w*0.24 + 0.07, h*0.42 + 0.07), 0, h*0.21 + 0.02, d/2 + 0.005);
+        put('houseDoor', doorMatT, new THREE.PlaneGeometry(w*0.24, h*0.42), 0, h*0.21, d/2 + 0.009);
+        put('houseStep', stoneDarkMat, new THREE.BoxGeometry(w*0.34, 0.05, 0.16), 0, 0.025, d/2 + 0.08);
+        var nw = 2 + Math.floor(rnd2()*2);
+        for (var wi=0; wi<nw; wi++){
+          var wx2 = (wi - (nw-1)/2) * w*0.28, wy2 = h*(0.55 + (wi%2)*0.2);
+          put('houseWinF', doorMatT, new THREE.PlaneGeometry(0.19, 0.22), wx2, wy2, d/2 + 0.005);
+          put('houseWin', winMat, new THREE.PlaneGeometry(0.13, 0.16), wx2, wy2, d/2 + 0.009);
+          put('houseSill', snowMat, new THREE.BoxGeometry(0.2, 0.035, 0.05), wx2, wy2 - 0.13, d/2 + 0.02);
+        }
+        put('houseChim', stoneDarkMat, new THREE.BoxGeometry(0.12, 0.3, 0.12), w*0.25, h + h*0.55, 0);
+      }
+      var angles = [0.55, 0.95, 1.35, 1.75, 2.15, 2.55, Math.PI, -2.55, -2.15, -1.75, -1.35, -0.95, -0.55];
+      angles.forEach(function(a, i){ house(a, 0.8 + rnd2()*0.32, (0.8 + rnd2()*0.5)*0.62, 0.75 + rnd2()*0.28, i); });
+      /* tiny firs between houses (batched) */
+      for (var fi=0; fi<10; fi++){
+        var fa = 0.75 + fi*0.62;
+        if (Math.abs(Math.sin(fa)) < 0.4 && Math.cos(fa) > 0) continue;
+        var fx = Math.sin(fa)*8.8, fz = Math.cos(fa)*8.8;
+        for (var fl=0; fl<3; fl++){
+          batchAdd('townFir', pineDarkMat, new THREE.ConeGeometry(0.21 - fl*0.05, 0.3, 8),
+            fx, 0.05 + 0.17 + fl*0.16, fz);
+        }
+        batchAdd('townFirSnow', snowMat, new THREE.ConeGeometry(0.22, 0.1, 8), fx, 0.05 + 0.58, fz);
+      }
+      /* lamp posts around the ring (batched) */
+      var lampBallMat = new THREE.MeshBasicMaterial({ color: 0xffd9a0 });
+      for (var li=0; li<8; li++){
+        var la = li/8*Math.PI*2 + 0.39;
+        var lx = Math.sin(la)*10.1, lz = Math.cos(la)*10.1;
+        batchAdd('townLampPole', goldMat, new THREE.CylinderGeometry(0.02, 0.028, 0.55, 6), lx, 0.05 + 0.27, lz);
+        batchAdd('townLampBall', lampBallMat, new THREE.SphereGeometry(0.055, 8, 8), lx, 0.05 + 0.6, lz);
+      }
+
+      /* soft snow drifts against the ring — break up the flat blanket */
+      for (var dfi=0; dfi<12; dfi++){
+        var da = dfi/12*Math.PI*2 + 0.26;
+        if (Math.abs(Math.sin(da)) < 0.38 && Math.cos(da) > 0) continue;   /* keep the path clear */
+        if (Math.abs(Math.atan2(Math.sin(da - 2.35), Math.cos(da - 2.35))) < 0.34) continue;   /* keep the stone bridge + its stream clear (bridge at 2.35 rad, see train section) */
+        /* drifts hug the houses (r≈9.5) or the blanket's edge (r≈11.55)
+           — never the track band: rails sit at 10.43/10.77 and ties reach
+           10.91, and the old r 9.9–11.0 drifts swallowed the rails on the
+           curves, leaving them poking out both sides like broken track
+           (report #5) */
+        var dr = (dfi%2 === 0) ? 9.5 : 11.55, ds = 0.38 + (dfi%3)*0.09;
+        batchAdd('townDrift', snowMat, new THREE.SphereGeometry(ds, 10, 7),
+          Math.sin(da)*dr, 0.02, Math.cos(da)*dr, 0, 1, 0.24, 1);
+      }
+      /* ---- the clock tower (south, facing the doorway) ---- */
+      var tw = towerGroup = new THREE.Group(); tw.position.copy(towerPos); townG.add(tw);
+      var tBody = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.55, 0.95), mat(0xe3d3ae, 0.85));
+      tBody.position.y = 0.775; tBody.castShadow = true; tw.add(tBody);
+      var tTrim = new THREE.Mesh(new THREE.BoxGeometry(1.08, 0.1, 1.08), goldMat);
+      tTrim.position.y = 1.58; tw.add(tTrim);
+      var tRoof = new THREE.Mesh(new THREE.ConeGeometry(0.85, 0.75, 4), mat(C.burgundyDeep, 0.8));
+      tRoof.position.y = 2.05; tRoof.rotation.y = Math.PI/4; tRoof.castShadow = true; tw.add(tRoof);
+      var tSnow = new THREE.Mesh(new THREE.ConeGeometry(0.86, 0.22, 4), snowMat);
+      tSnow.position.y = 2.28; tSnow.rotation.y = Math.PI/4; tw.add(tSnow);
+      var tFinial = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), goldMat);
+      tFinial.position.y = 2.5; tw.add(tFinial);
+      /* clock face */
+      var cv = document.createElement('canvas'); cv.width = cv.height = 256;
+      var g2 = cv.getContext('2d');
+      g2.fillStyle = '#f7ecd2'; g2.beginPath(); g2.arc(128,128,124,0,Math.PI*2); g2.fill();
+      g2.strokeStyle = '#b98c3a'; g2.lineWidth = 10; g2.beginPath(); g2.arc(128,128,116,0,Math.PI*2); g2.stroke();
+      g2.fillStyle = '#3a2c14';
+      for (var ti=0; ti<12; ti++){ var ta = ti/12*Math.PI*2;
+        g2.save(); g2.translate(128 + Math.sin(ta)*96, 128 - Math.cos(ta)*96); g2.rotate(ta);
+        g2.fillRect(-4, -13, 8, 26); g2.restore(); }
+      g2.strokeStyle = '#3a2c14'; g2.lineCap = 'round';
+      g2.lineWidth = 13; g2.beginPath(); g2.moveTo(128,128);
+      g2.lineTo(128 + Math.sin(5.76)*52, 128 - Math.cos(5.76)*52); g2.stroke();   /* hour ~11 */
+      g2.lineWidth = 9; g2.beginPath(); g2.moveTo(128,128);
+      g2.lineTo(128 + Math.sin(6.02)*82, 128 - Math.cos(6.02)*82); g2.stroke();   /* minute ~57 */
+      g2.fillStyle = '#b98c3a'; g2.beginPath(); g2.arc(128,128,11,0,Math.PI*2); g2.fill();
+      var clockTex = new THREE.CanvasTexture(cv); clockTex.colorSpace = THREE.SRGBColorSpace;
+      var face = new THREE.Mesh(new THREE.CircleGeometry(0.34, 28),
+        new THREE.MeshStandardMaterial({ map: clockTex, roughness: 0.4, emissive: 0xffedb8, emissiveIntensity: 0.28, emissiveMap: clockTex }));
+      face.position.set(0, 1.22, 0.485); tw.add(face);
+      var face2 = face.clone(); face2.rotation.y = Math.PI; face2.position.z = -0.485; tw.add(face2);
+      /* belfry opening + bell */
+      var belfry = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.42, 0.5), mat(0x241a10, 0.95));
+      belfry.position.y = 1.78; tw.add(belfry);
+      bellGroup = new THREE.Group(); bellGroup.position.set(0, 1.9, 0); tw.add(bellGroup);
+      var bell = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 10, 0, Math.PI*2, 0, Math.PI*0.75), goldMat);
+      bell.scale.y = 1.25; bellGroup.add(bell);
+      var bellLip = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.028, 6, 14), goldMat);
+      bellLip.rotation.x = Math.PI/2; bellLip.position.y = -0.19; bellGroup.add(bellLip);
+      var tDoor = new THREE.Mesh(new THREE.PlaneGeometry(0.32, 0.55), mat(C.burgundyDeep, 0.8));
+      tDoor.position.set(0, 0.28, 0.485); tw.add(tDoor);
+      var tWin = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.24), winMat);
+      tWin.position.set(0, 0.78, 0.485); tw.add(tWin);
+      warmPoint(0, 1.95, 10.3, 10, 8, 0xffca91);
+      batchBuild(townG);
+    })();
+
+    /* ================= TRAIN + TRACK + BRIDGE ================= */
+    var trainGroup;
+    var updateTrain = function(){};
+    var trainState = { angle: 0.67, cars: [], R: 10.6 };
+    (function train(){
+      var R = 10.6;
+      var tieMat = mat(0x3a2716, 0.95);
+      var railMat = mat(0xa29b8c, 0.34, 0.67, { emissive: new THREE.Color(0x46382d), emissiveIntensity: 0.20 });
+      var BA = 2.35, BSPAN = 3.8, BLIFT = 0.61;
+      var bridgeLampMat = new THREE.MeshBasicMaterial({ color: 0xffdb9a });
+      function liftAt(a){
+        var s = Math.atan2(Math.sin(a - BA), Math.cos(a - BA)) * R;
+        return Math.abs(s) < BSPAN ? BLIFT * (0.5 + 0.5*Math.cos(Math.PI*s/BSPAN)) : 0;
+      }
+      function slopeAt(a){
+        var s = Math.atan2(Math.sin(a - BA), Math.cos(a - BA)) * R;
+        return Math.abs(s) < BSPAN ? -BLIFT*Math.PI/(2*BSPAN)*Math.sin(Math.PI*s/BSPAN) : 0;
+      }
+      function trackPoint(a, off, y, out){
+        return (out || new THREE.Vector3()).set(Math.sin(a)*(R+off), y, Math.cos(a)*(R+off));
+      }
+      class RailPath extends THREE.Curve {
+        constructor(offset){ super(); this.offset = offset; }
+        getPoint(t, out){
+          var a = t * Math.PI*2;
+          return trackPoint(a, this.offset, 0.09 + liftAt(a), out);
+        }
+        getPointAt(t, out){ return this.getPoint(t, out); }
+        getTangentAt(t, out){ return this.getTangent(t, out); }
+      }
+      [-0.17, 0.17].forEach(function(off){
+        var railGeo = new THREE.TubeGeometry(new RailPath(off), 368, 0.025, 6, true);
+        scene.add(new THREE.Mesh(railGeo, railMat));
+      });
+
+      function bridgeStrip(material, span, segments, profile){
+        var positions = [], uv = [], indices = [];
+        for (var j = 0; j < 4; j++){
+          var faceStart = positions.length/3;
+          for (var i = 0; i <= segments; i++){
+            var s = (2*i/segments - 1)*span;
+            var a = BA + s/R, points = profile(s, 0.03 + liftAt(a));
+            [j, (j+1)%4].forEach(function(k, side){
+              var p = trackPoint(a, points[k][0], points[k][1]);
+              positions.push(p.x, p.y, p.z); uv.push(s*0.45, side);
+            });
+            if (i){
+              var k = faceStart + 2*(i-1);
+              indices.push(k, k+1, k+2, k+1, k+3, k+2);
+            }
+          }
+        }
+        var geometry = new THREE.BufferGeometry();
+        geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+        geometry.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+        geometry.setIndex(indices); geometry.computeVertexNormals();
+        var strip = new THREE.Mesh(geometry, material);
+        strip.castShadow = true; strip.receiveShadow = true; scene.add(strip);
+      }
+      // The arch opens under the deck across its full width.
+      bridgeStrip(stoneMat, BSPAN, 80, function(s, top){
+        var arch = 0.026 + 0.40*Math.sqrt(Math.max(0, 1 - (s/1.12)**2));
+        return [[-0.76, arch], [-0.76, top], [0.76, top], [0.76, arch]];
+      });
+      [-0.69, 0.69].forEach(function(off){
+        function lip(s){ return 0.19 * Math.min(1, Math.max(0, (3.52-Math.abs(s))/1.06)); }
+        bridgeStrip(stoneMat, 3.52, 64, function(s, top){
+          return [[off-0.075, top-0.012], [off-0.075, top+lip(s)], [off+0.075, top+lip(s)], [off+0.075, top-0.012]];
+        });
+        bridgeStrip(snowMat, 3.52, 64, function(s, top){
+          var rim = top + lip(s), cap = Math.min(0.033, lip(s)*0.33);
+          return [[off-0.087, rim], [off-0.087, rim+cap], [off+0.087, rim+cap], [off+0.087, rim]];
+        });
+      });
+      // Dressed voussoirs follow the curved side walls and mark the arch opening.
+      var archMats = [0x85796a,0x938371,0x776b5c].map(function(c){
+        return mat(c, 0.85, 0, {emissive: new THREE.Color(0x342820), emissiveIntensity: 0.14});
+      });
+      [-1, 1].forEach(function(side){
+        for (var st=0;st<15;st++){
+          var p0 = st*Math.PI/15+0.019, p1 = (st+1)*Math.PI/15-0.019;
+          var stone = [];
+          [[p0,1.12,0.398], [p1,1.12,0.398], [p1,1.29,0.53], [p0,1.29,0.53]].forEach(function(pt){
+            var a = BA + Math.cos(pt[0])*pt[1]/R, y = 0.026 + Math.sin(pt[0])*pt[2];
+            stone.push(...trackPoint(a, side*0.772, y).toArray());
+          });
+          var joint = new THREE.BufferGeometry();
+          joint.setAttribute('position',new THREE.Float32BufferAttribute(stone,3));
+          joint.setIndex(side === 1 ? [0,2,1,0,3,2] : [0,1,2,0,2,3]);
+          joint.computeVertexNormals();
+          batchAdd('voussoir'+(st%3), archMats[st%3], joint, 0, 0, 0);
+        }
+      });
+
+      // Frost tapers into the snow at the ends of the channel.
+      var iceTex = noiseTexture('#94abb9',['#cadce1','#6d93aa','#a4c4d5'],640,true);
+      var iceMat = new THREE.MeshStandardMaterial({color: 0x6f9cb2, map:iceTex, roughness:0.49, metalness:0.12});
+      var iceShape = new THREE.Shape();
+      iceShape.moveTo(-0.53,-1.71); iceShape.quadraticCurveTo(-0.87,-0.54,-0.78,0.18);
+      iceShape.quadraticCurveTo(-0.68,1.42,-0.29,1.76);
+      iceShape.quadraticCurveTo(0.56,1.62,0.72,1.16);
+      iceShape.quadraticCurveTo(0.93,0.22,0.76,-0.66);
+      iceShape.quadraticCurveTo(0.64,-1.54,0.49,-1.77); iceShape.closePath();
+      var iceGeo = new THREE.ShapeGeometry(iceShape, 8);
+      iceGeo.rotateX(-Math.PI/2);
+      var iceCenter = trackPoint(BA, -0.41, 0.051);
+      batchAdd('bridgeIce', iceMat, iceGeo, iceCenter.x, iceCenter.y, iceCenter.z, BA);
+      var bankGeo = new THREE.SphereGeometry(0.35, 9, 6);
+      [-0.78, 0.78].forEach(function(bank){
+        for (var b=0;b<8;b++){
+          var r = -1.62 + b*0.415;
+          var a = BA + (bank + 0.06*Math.sin(b*2.3))/R;
+          var p = trackPoint(a, r, 0.033);
+          batchAdd('iceSnow', snowMat, bankGeo, p.x,p.y,p.z,BA,0.45,0.12,0.78);
+        }
+      });
+      [-3.45, 3.45].forEach(function(s){
+        var a = BA + s/R, y = 0.03 + liftAt(a);
+        [-0.71, 0.71].forEach(function(off){
+          var p = trackPoint(a, off, y);
+          batchAdd('bridgePier', stoneMat, new THREE.BoxGeometry(0.21, 0.30, 0.21), p.x, y+0.15, p.z, a);
+          batchAdd('bridgePierCap', snowMat, new THREE.BoxGeometry(0.25, 0.049, 0.25), p.x, y+0.31, p.z, a);
+          batchAdd('bridgeLamp', bridgeLampMat, new THREE.SphereGeometry(0.067, 9, 7), p.x, y+0.39, p.z);
+        });
+      });
+      /* ONE tie set for the whole ring: 88 ties at a uniform 0.757 m
+         spacing, each lifted/pitched by liftAt/slopeAt, so ties run
+         unbroken across both bridge joints at the same rhythm as the
+         rest of the ring */
+      var tiesAll = new THREE.InstancedMesh(new THREE.BoxGeometry(0.15, 0.04, 0.62), tieMat, 88);
+      var dTie = new THREE.Object3D();
+      for (var tii=0; tii<88; tii++){
+        var aT = tii/88*Math.PI*2;
+        dTie.position.set(Math.sin(aT)*R, 0.05 + liftAt(aT), Math.cos(aT)*R);
+        dTie.rotation.set(0, aT, Math.atan(slopeAt(aT)));
+        dTie.updateMatrix(); tiesAll.setMatrixAt(tii, dTie.matrix);
+      }
+      scene.add(tiesAll);
+      batchBuild(scene);
+      /* ---- the little train, rebuilt as a real consist ----
+         Why it looked "broken": every vehicle used to hang off ONE
+         group rotation with rotation.y = angle + π/2 — that points the
+         model's +X nose along the RADIUS, not the track, so the loco
+         ran sideways; and the followers sat 0.115 rad + 0.02 behind
+         (≈1.46 m of arc) while a vehicle is only ≈0.55 m long, leaving
+         a wagon-length hole between every pair.
+         Now each vehicle is placed independently by cumulative arc
+         length: head at angle θ, follower i at θ + offset_i / R with
+         fixed centre-to-centre offsets. Position (sin a·R, cos a·R);
+         the track tangent there is (cos a, −sin a), which for a model
+         built nose-first along +X is exactly rotation.y = a — so the
+         nose follows the direction of travel on straights and curves
+         alike. Solid drawbars are re-fitted between neighbours every
+         frame, spanning the exact gap on the curve as on the straight. */
+      trainGroup = new THREE.Group(); scene.add(trainGroup);
+      var redMat = mat(0x9e1b30, 0.45, 0.15), darkMat = mat(0x1c1c22, 0.6, 0.3);
+      var cabMat = mat(0x7d1626, 0.5, 0.1);
+      var winGlow = new THREE.MeshBasicMaterial({ color: 0xffd98a });
+      var TSC = 0.62;   /* model-railroad scale next to the town */
+      var cars = [];    /* {group, offset (arc m behind head), len (world m), angle} */
+      function addCar(offset, lenWorld, build){
+        var cg = new THREE.Group(); cg.scale.setScalar(TSC);
+        cg.rotation.order = 'YZX';   /* yaw first, then pitch (rotation.z) in the car's own frame — used on the bridge hump */
+        build(cg);
+        var parts = cg.children.slice();
+        parts.forEach(function(part){
+          if (!part.isMesh) return;
+          part.updateMatrix();
+          batchAddM(part.material.uuid, part.material, part.geometry, part.matrix);
+          cg.remove(part);
+        });
+        batchBuild(cg);
+        for (var m of cg.children) m.castShadow = false;
+        trainGroup.add(cg);
+        var rec = { group: cg, offset: offset, len: lenWorld, angle: 0 };
+        cars.push(rec); return rec;
+      }
+      function wheel(parent, x, r, matW){
+        [-1, 1].forEach(function(side){
+          var z = side*0.17/TSC;
+          var wh = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.064, 14), matW);
+          wh.rotation.x = Math.PI/2; wh.position.set(x, r, z); parent.add(wh);
+          var hub = new THREE.Mesh(new THREE.CylinderGeometry(r*0.43, r*0.43, 0.071, 10), goldMat);
+          hub.rotation.x = Math.PI/2; hub.position.copy(wh.position); parent.add(hub);
+        });
+      }
+      function bar(parent, from, to, width, material){
+        var d = to.clone().sub(from);
+        var beam = new THREE.Mesh(new THREE.BoxGeometry(width, d.length(), width), material);
+        beam.position.copy(from).lerp(to, 0.5);
+        beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0), d.normalize());
+        parent.add(beam);
+      }
+      function stub(parent, x){
+        var s = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.05, 0.07), darkMat);
+        s.position.set(x, 0.22, 0); parent.add(s);
+      }
+      function boxAt(parent, w, h, d, material, x, y, z){
+        var m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), material);
+        m.position.set(x, y, z); parent.add(m); return m;
+      }
+      /* locomotive, nose toward +X, parts in running order so it reads
+         as a steam loco from any side: cowcatcher → headlamp → smokebox
+         → boiler → flared chimney + brass dome → cab → big drivers */
+      addCar(0, 0.88, function(cg){
+        boxAt(cg, 1.24, 0.13, 0.52, darkMat, -0.02, 0.20, 0);            /* frame */
+        boxAt(cg, 1.28, 0.05, 0.57, redMat, -0.02, 0.29, 0);             /* footplate */
+        var boiler = new THREE.Mesh(new THREE.CylinderGeometry(0.205, 0.205, 0.80, 14), redMat);
+        boiler.rotation.z = Math.PI/2; boiler.position.set(0.20, 0.52, 0); cg.add(boiler);
+        var smoke = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.215, 0.17, 14), darkMat);
+        smoke.rotation.z = Math.PI/2; smoke.position.set(0.585, 0.52, 0); cg.add(smoke);
+        var faceDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.05, 10), goldMat);
+        faceDisc.rotation.z = Math.PI/2; faceDisc.position.set(0.68, 0.52, 0); cg.add(faceDisc);
+        var chim = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.078, 0.24, 10), darkMat);
+        chim.position.set(0.52, 0.85, 0); cg.add(chim);
+        var flare = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.068, 0.09, 10), darkMat);
+        flare.position.set(0.52, 1.0, 0); cg.add(flare);
+        var dome2 = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 9), goldMat);
+        dome2.scale.y = 0.82; dome2.position.set(0.20, 0.72, 0); cg.add(dome2);
+        var dome3 = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 8), goldMat);
+        dome3.scale.y = 0.8; dome3.position.set(-0.04, 0.71, 0); cg.add(dome3);
+        boxAt(cg, 0.44, 0.62, 0.56, cabMat, -0.42, 0.60, 0);             /* cab */
+        boxAt(cg, 0.58, 0.06, 0.68, darkMat, -0.42, 0.94, 0);            /* cab roof */
+        boxAt(cg, 0.58, 0.03, 0.68, snowMat, -0.42, 0.985, 0);
+        [0.286, -0.286].forEach(function(wz){
+          var cw = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.2), winGlow);
+          cw.position.set(-0.42, 0.68, wz); if (wz < 0) cw.rotation.y = Math.PI; cg.add(cw);
+        });
+        var fw = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.2), winGlow);
+        fw.rotation.y = Math.PI/2; fw.position.set(-0.195, 0.68, 0); cg.add(fw);
+        boxAt(cg, 0.1, 0.14, 0.14, darkMat, 0.58, 0.82, 0);              /* headlamp case */
+        var lampF = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 8), winGlow);
+        lampF.position.set(0.645, 0.82, 0); cg.add(lampF);
+        // The guard is a raked V in plan, with open steel slats.
+        function guardPoint(t, front){
+          return front ? new THREE.Vector3(0.94 - Math.abs(t)*0.17, 0.105, t*0.309) :
+            new THREE.Vector3(0.65 - Math.abs(t)*0.05, 0.34, t*0.292);
+        }
+        for (var gSide = -1; gSide <= 1; gSide += 2){
+          bar(cg, guardPoint(0, true), guardPoint(gSide, true), 0.043, darkMat);
+          bar(cg, guardPoint(0, false), guardPoint(gSide, false), 0.045, darkMat);
+        }
+        for (var gi = -3; gi <= 3; gi++) bar(cg, guardPoint(gi/3, false), guardPoint(gi/3, true), 0.033, darkMat);
+        wheel(cg, -0.36, 0.175, darkMat);                                /* big drivers */
+        wheel(cg, -0.04, 0.175, darkMat);
+        wheel(cg, 0.38, 0.11, darkMat);                                  /* small front wheel */
+        [0.295, -0.295].forEach(function(rz){
+          boxAt(cg, 0.42, 0.045, 0.03, goldMat, -0.2, 0.175, rz);        /* side rods */
+        });
+        stub(cg, -0.68);
+      });
+      /* coaches: fixed spacing — loco↔coach 0.80 m, coach↔coach 0.63 m
+         of arc (vehicle lengths 0.88 / 0.54 m, leaving a ≈0.07 m gap
+         that the drawbar + stubs visibly bridge) */
+      var carCols = [0x1d5a38, 0x274b73, 0x9e1b30];
+      var carOffsets = [-0.80, -1.43, -2.06];
+      for (var ci=0; ci<3; ci++){
+        (function(idx){
+          addCar(carOffsets[idx], 0.54, function(cg){
+            var bodyMat = mat(carCols[idx], 0.5, 0.1);
+            boxAt(cg, 0.84, 0.12, 0.52, darkMat, 0, 0.15, 0);            /* underframe */
+            boxAt(cg, 0.82, 0.46, 0.52, bodyMat, 0, 0.44, 0);            /* body */
+            boxAt(cg, 0.88, 0.045, 0.58, darkMat, 0, 0.685, 0);          /* eaves */
+            boxAt(cg, 0.86, 0.07, 0.58, snowMat, 0, 0.74, 0);            /* snowy roof */
+            for (var wxi=0; wxi<3; wxi++){
+              [0.256, -0.256].forEach(function(wz){
+                var winS = new THREE.Mesh(new THREE.PlaneGeometry(0.15, 0.17), winGlow);
+                winS.position.set(-0.25 + wxi*0.25, 0.47, wz + (wz > 0 ? 0.005 : -0.005));
+                if (wz < 0) winS.rotation.y = Math.PI; cg.add(winS);
+              });
+            }
+            [0.416, -0.416].forEach(function(ex){
+              var door = new THREE.Mesh(new THREE.PlaneGeometry(0.24, 0.34), darkMat);
+              door.rotation.y = ex > 0 ? Math.PI/2 : -Math.PI/2;
+              door.position.set(ex, 0.42, 0); cg.add(door);
+            });
+            wheel(cg, -0.27, 0.11, darkMat);
+            wheel(cg, 0.27, 0.11, darkMat);
+            stub(cg, 0.48); stub(cg, -0.48);
+          });
+        })(ci);
+      }
+      /* solid drawbars between neighbours, re-fitted every frame */
+      var couplers = [];
+      for (var cpi=0; cpi<cars.length - 1; cpi++){
+        var cpl = new THREE.Mesh(new THREE.BoxGeometry(1, 0.04, 0.06), darkMat);
+        cpl.rotation.order = 'YZX';
+        trainGroup.add(cpl); couplers.push(cpl);
+      }
+      var socketA = new THREE.Vector3(), socketB = new THREE.Vector3(), heading = new THREE.Vector3();
+      var couplerAxis = new THREE.Vector3(1, 0, 0);
+      function couplerSocket(car, dir, point){
+        return point.set(dir*(car.offset ? 0.48 : 0.68)*TSC, 0.22*TSC, 0)
+          .applyQuaternion(car.group.quaternion).add(car.group.position);
+      }
+      trainState.cars = cars;
+      updateTrain = function(headAngle){
+        trainState.angle = headAngle;
+        var i;
+        for (i=0; i<cars.length; i++){
+          var a = headAngle + cars[i].offset / R, car = cars[i];
+          car.angle = a;
+          var halfAxle = (i ? 0.27 : 0.37)*TSC;
+          var frontY = liftAt(a + halfAxle/R), backY = liftAt(a - halfAxle/R);
+          trackPoint(a, 0, 0.115 + (frontY+backY)*0.5, car.group.position);
+          car.group.rotation.y = a;
+          car.group.rotation.z = Math.atan2(frontY-backY, 2*halfAxle);
+        }
+        for (i=0; i<couplers.length; i++){
+          var forward = cars[i], rear = cars[i+1];
+          couplerSocket(forward, -1, socketA);
+          couplerSocket(rear, 1, socketB);
+          var delta = socketB.sub(socketA);
+          var cm = couplers[i];
+          cm.position.copy(socketA).addScaledVector(delta, 0.5);
+          cm.quaternion.setFromUnitVectors(couplerAxis, heading.copy(delta).normalize());
+          cm.scale.x = Math.max(delta.length()+0.055, 0.04);
+        }
+      };
+      updateTrain(trainState.angle);
+    })();
+
+    /* ================= FIREPLACE (far end of the hall) ================= */
+    var fireLight, flameGroup, emberMat, flamePts, flameData, flameTime;
+    (function fireplace(){
+      var fp = new THREE.Group(); fp.position.set(0, 0, -19.1); scene.add(fp);
+      var fgm = xform(0, 0, -19.1, 0);
+      function fput(key, material, geo, lx, ly, lz, ry, sx, sy, sz, rx, rz){
+        batchAddM(key, material, geo, fgm.clone().multiply(xform(lx, ly, lz, ry, sx, sy, sz, rx, rz)));
+      }
+      /* surround built from pieces so the firebox is a REAL open cavity.
+         The old build was one solid stone box with the flames placed
+         INSIDE it (z 0.32 < front face 0.55) — the fire was entombed and
+         only a log tip poked out of the stone. Now: two piers + a top
+         block, dark recessed back/side panels, opening 1.9 wide × 2.05. */
+      fput('fpStone', stoneMat, new THREE.BoxGeometry(1.35, 6.4, 1.0), -1.625, 3.2, 0);
+      fput('fpStone', stoneMat, new THREE.BoxGeometry(1.35, 6.4, 1.0), 1.625, 3.2, 0);
+      fput('fpStone', stoneMat, new THREE.BoxGeometry(4.6, 4.35, 1.0), 0, 4.225, 0);
+      fput('fpBack', mat(0x17100b, 1), new THREE.BoxGeometry(1.95, 2.1, 0.14), 0, 1.05, -0.4);
+      fput('fpBack', mat(0x17100b, 1), new THREE.BoxGeometry(0.12, 2.1, 0.95), -0.93, 1.05, -0.02);
+      fput('fpBack', mat(0x17100b, 1), new THREE.BoxGeometry(0.12, 2.1, 0.95), 0.93, 1.05, -0.02);
+      fput('fpWood', woodMat, new THREE.BoxGeometry(5.1, 0.24, 1.05), 0, 2.19, 0.28);
+      fput('fpTrim', stoneDarkMat, new THREE.BoxGeometry(3.6, 0.1, 1.95), 0, 0.05, 0.45);
+      /* logs + embers + flames */
+      flameGroup = new THREE.Group(); flameGroup.position.set(0, 0.06, 0.1); fp.add(flameGroup);
+      for (var li=0; li<4; li++){
+        var log = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 1.15, 7), mat(0x2e1c0e, 1));
+        log.rotation.z = Math.PI/2; log.rotation.y = (li-1.5)*0.35;
+        log.position.set(0, 0.08 + (li%2)*0.1, (li-1.5)*0.08); flameGroup.add(log);
+      }
+      emberMat = new THREE.MeshBasicMaterial({ color: 0xff7a26 });
+      var embers = new THREE.Mesh(new THREE.SphereGeometry(0.5, 10, 6), emberMat);
+      embers.scale.set(1.25, 0.22, 0.55); embers.position.y = 0.04; flameGroup.add(embers);
+      // Two turbulent layers form flame tongues at the logs; small embers drift above them.
+      flameTime = { value: 0 };
+      var flameSheet = new THREE.ShaderMaterial({
+        uniforms: { time: flameTime, phase: { value: 0 }, opacity: { value: 0.86 } },
+        transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+        vertexShader: `
+          varying vec2 vUv;
+          void main(){
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }`,
+        fragmentShader: `
+          uniform float time, phase, opacity;
+          varying vec2 vUv;
+          float hash(vec2 p){ return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
+          float noise(vec2 p){
+            vec2 i=floor(p), f=fract(p);
+            f=f*f*(3.0-2.0*f);
+            return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),
+              mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);
+          }
+          void main(){
+            float h=vUv.y;
+            float x=vUv.x*2.0-1.0;
+            float t=time*1.74+phase;
+            float swirl=noise(vec2(x*3.1+h*1.2,h*4.7-t*1.4));
+            float detail=noise(vec2(x*8.8-h*3.2,h*10.0-t*2.8));
+            float middle=x+(swirl-0.48)*h*0.76+0.11*sin(t*1.8+h*9.0)*h;
+            float edge=1.0-abs(middle)/(0.67-0.49*h+0.06*sin(h*13.0+t));
+            float tongues=0.21+0.81*swirl+0.19*detail;
+            float density=smoothstep(-0.1,0.35,edge-0.17) *
+              (1.0-smoothstep(tongues*0.62,tongues+0.13,h))*smoothstep(0.0,0.12,h);
+            float heat=clamp(edge*0.55+swirl*0.51-h*0.64,0.0,1.0);
+            vec3 color=mix(vec3(0.63,0.035,0.007),vec3(1.58,0.49,0.061),smoothstep(0.0,0.58,heat));
+            color=mix(color,vec3(1.85,1.22,0.44),smoothstep(0.50,0.95,heat));
+            gl_FragColor=vec4(color,density*opacity);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }`
+      });
+      var flamePlane = new THREE.PlaneGeometry(1.62, 1.48);
+      [-0.48, 0.55, -0.26].forEach(function(angle, i){
+        var skin = flameSheet.clone();
+        skin.uniforms.time = flameTime;
+        skin.uniforms.phase.value = i*26.2;
+        skin.uniforms.opacity.value = [0.76, 0.64, 0.50][i];
+        var sheet = new THREE.Mesh(flamePlane, skin);
+        sheet.scale.set([1.0,0.72,0.61][i], [1.03,0.84,0.67][i], 1);
+        sheet.position.set([0.0,-0.28,0.30][i], 0.74*sheet.scale.y, -0.10+i*0.085);
+        sheet.rotation.y = angle; sheet.renderOrder = 2; flameGroup.add(sheet);
+      });
+      var FLAMES = IS_MOBILE ? 25 : 42;
+      var fpos = new Float32Array(FLAMES*3), fseed = new Float32Array(FLAMES*2);
+      var fcols = new Float32Array(FLAMES*3);
+      for (var fi2=0; fi2<FLAMES; fi2++){
+        fpos[fi2*3] = (Math.random()-0.5)*1.15;
+        fpos[fi2*3+1] = Math.random()*1.05;
+        fpos[fi2*3+2] = (Math.random()-0.5)*0.36;
+        fseed[fi2*2] = 0.5 + Math.random()*0.9;
+        fseed[fi2*2+1] = Math.random()*Math.PI*2;
+      }
+      var fgeo = new THREE.BufferGeometry();
+      fgeo.setAttribute('position', new THREE.BufferAttribute(fpos, 3));
+      fgeo.setAttribute('color', new THREE.BufferAttribute(fcols, 3));
+      flamePts = new THREE.Points(fgeo, new THREE.PointsMaterial({ size: 0.062, map: softDisc,
+        transparent: true, opacity: 0.52, depthWrite: false,
+        blending: THREE.AdditiveBlending, vertexColors: true }));
+      flamePts.position.set(0, 0.16, 0);
+      flamePts.renderOrder = 3;
+      flameGroup.add(flamePts);
+      flameData = { pos: fpos, seed: fseed, cols: fcols, n: FLAMES };
+      var fireGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: 0xff9a3c,
+        transparent: true, opacity: 0.22, depthWrite: false }));
+      fireGlow.scale.set(2.0, 1.75, 1); fireGlow.position.set(0, 0.85, 0.3); fp.add(fireGlow);
+      /* modest and out in the room — the old 58-intensity light at the
+         stone face blew the whole view orange on phones */
+      fireLight = new THREE.PointLight(0xff8c3a, 16, 14, 1.8);
+      fireLight.position.set(0, 1.5, 2.0); fp.add(fireLight);
+      /* mantel dressing: garland sits ON TOP of the beam (it used to hang
+         in front of it, hiding the stockings behind a row of green balls);
+         stockings hang below the beam as extruded silhouettes — the old
+         two-box L-shape read as blocky letters */
+      for (var gi2=0; gi2<9; gi2++){
+        var gx = -1.95 + gi2*0.49;
+        /* elongated, size-jittered foliage masses in two staggered rows
+           — not a neat row of identical green balls */
+        fput(gi2%2 ? 'fpGarland' : 'fpGarland2', gi2%2 ? pineDarkMat : pineMat,
+          new THREE.SphereGeometry(0.13, 7, 6), gx, 2.4 + ((gi2%3) - 1)*0.02, 0.3,
+          0, 1.3, 0.8, 0.65);
+        fput('fpGarland', pineDarkMat, new THREE.SphereGeometry(0.1, 7, 6),
+          gx + 0.22, 2.45, 0.17, 0, 1.2, 0.75, 0.6);
+        if (gi2 % 2 === 0){
+          fput('fpGarlandGold', goldMat, new THREE.SphereGeometry(0.05, 8, 8),
+            gx + 0.2, 2.44, 0.42);
+        }
+      }
+      var stockRed = mat(C.burgundy, 0.8), stockGreen = mat(0x1d5a38, 0.8);
+      var stockShape = new THREE.Shape();
+      stockShape.moveTo(-0.09, 0);
+      stockShape.lineTo(0.09, 0);
+      stockShape.lineTo(0.09, -0.3);
+      stockShape.quadraticCurveTo(0.1, -0.38, 0.2, -0.4);
+      stockShape.quadraticCurveTo(0.25, -0.41, 0.25, -0.46);
+      stockShape.quadraticCurveTo(0.25, -0.51, 0.18, -0.51);
+      stockShape.lineTo(-0.09, -0.51);
+      stockShape.closePath();
+      var stockGeo = new THREE.ExtrudeGeometry(stockShape, { depth: 0.055, bevelEnabled: false });
+      [-1.1, -0.55, 0.55, 1.1].forEach(function(sx, si){
+        var sm = si%2 ? stockRed : stockGreen;
+        batchAddM('fpStock' + si, sm, stockGeo, fgm.clone().multiply(xform(sx, 2.07, 0.56, 0)));
+        batchAddM('fpStockCuff', snowMat, new THREE.BoxGeometry(0.2, 0.08, 0.07),
+          fgm.clone().multiply(xform(sx, 2.05, 0.585, 0)));
+      });
+      [-2.1, 2.1].forEach(function(cx){
+        fput('fpCandle', snowMat, new THREE.CylinderGeometry(0.05, 0.06, 0.5, 8), cx, 2.56, 0.28);
+        var cflame = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8),
+          new THREE.MeshBasicMaterial({ color: 0xffd98a }));
+        cflame.scale.y = 1.7; cflame.position.set(cx, 2.88, 0.28); fp.add(cflame);
+      });
+      /* armchairs angled toward the fire (batched) */
+      var chairMat = mat(C.burgundyDeep, 0.9), chairMat2 = mat(C.burgundy, 0.9);
+      [-2.9, 2.9].forEach(function(ax){
+        var cgm = xform(ax, 0, -16.6, Math.PI + (ax < 0 ? -0.4 : 0.4));
+        batchAddM('fpChair', chairMat, new THREE.BoxGeometry(1.0, 0.35, 0.9), cgm.clone().multiply(xform(0, 0.45, 0, 0)));
+        batchAddM('fpChair', chairMat, new THREE.BoxGeometry(1.0, 0.9, 0.25), cgm.clone().multiply(xform(0, 0.95, -0.35, 0)));
+        batchAddM('fpChairArm', chairMat2, new THREE.BoxGeometry(0.18, 0.3, 0.85), cgm.clone().multiply(xform(-0.55, 0.75, 0, 0)));
+        batchAddM('fpChairArm', chairMat2, new THREE.BoxGeometry(0.18, 0.3, 0.85), cgm.clone().multiply(xform(0.55, 0.75, 0, 0)));
+      });
+      /* wood pile (batched) */
+      for (var wi2=0; wi2<6; wi2++){
+        batchAdd('fpLogs', mat(0x4a3018, 1), new THREE.CylinderGeometry(0.09, 0.09, 0.9, 7),
+          3.1, 0.12 + Math.floor(wi2/3)*0.19, -18.6 + (wi2%3)*0.2, 0, 1, 1, 1, 0, Math.PI/2);
+      }
+      batchBuild(scene);
+    })();
+
+    /* ================= SNOW ================= */
+    function makeSnow(count, area, size, opacity){
+      var pos = new Float32Array(count*3), spd = new Float32Array(count), floorY = new Float32Array(count);
+      for (var i=0;i<count;i++){
+        pos[i*3] = area.x[0] + Math.random()*(area.x[1]-area.x[0]);
+        pos[i*3+2] = area.z[0] + Math.random()*(area.z[1]-area.z[0]);
+        var r = Math.hypot(pos[i*3], pos[i*3+2]);
+        if (area.outside && r < DOME_R+0.6)
+          floorY[i] = DOME_Y + Math.sqrt(Math.max(0, (DOME_R+0.6)**2-r*r));
+        pos[i*3+1] = floorY[i] + Math.random()*(area.h-floorY[i]);
+        spd[i] = 0.35 + Math.random()*0.75;
+      }
+      var geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      var m = new THREE.PointsMaterial({ color: 0xffffff, size: size, map: softDisc, transparent: true,
+        opacity: opacity, depthWrite: false });
+      var pts = new THREE.Points(geo, m); scene.add(pts);
+      return { pts: pts, pos: pos, spd: spd, count: count, area: area, floorY: floorY };
+    }
+    var snowOut = makeSnow(REDUCED?650:(IS_MOBILE?850:1400), { x: [-55,55], z: [-56,56], h: 41, outside: true }, 0.14, 0.62);
+    var snowA = makeSnow(IS_MOBILE?80:145, {x:[5.7,10.1], z:[24.4,35.9], h:4.4}, 0.075, 0.76);
+    var snowB = makeSnow(IS_MOBILE?80:134, {x:[-2.3,10.2], z:[18.05,23.8], h:4.4}, 0.075, 0.76);
+    function updateSnow(s, dt, t){
+      var p = s.pos;
+      for (var i=0;i<s.count;i++){
+        p[i*3+1] -= s.spd[i]*dt*(REDUCED?0.5:1);
+        p[i*3] += Math.sin(t*0.7 + i)*dt*0.22;
+        if (p[i*3+1] < s.floorY[i]) p[i*3+1] = s.area.h;
+      }
+      s.pts.geometry.attributes.position.needsUpdate = true;
+    }
+
+    /* ================= AUDIO — real recordings, sources credited on page ================= */
+    var musicAudio = null, fireAudio = null, bellAudio = null, eveAudio = null, jingleAudio = null;
+    var audioStarted = false, soundOn = true, lastFireVol = -1;
+    var LIGHT_RISE_SECONDS = 5.55;
+    /* the eve track is a 77 s slow build with no peak inside its
+       first 5.55 s; measured from the file, its first real crescendo
+       crests ≈9.5 s in — starting playback 4.0 s into the track puts
+       that crest exactly on the star moment */
+    var EVE_START_OFFSET = 4.0;
+    function makeAudio(src, loop, vol){
+      var a = new Audio();
+      a.src = src; a.loop = !!loop; a.volume = vol; a.preload = 'auto';
+      return a;
+    }
+    function tryPlay(a){
+      if (!a) return;
+      var p = a.play(); if (p && p.catch) p.catch(function(){});
+    }
+    function ensureAudio(){
+      if (!musicAudio){
+        musicAudio = makeAudio(__XA.music.join(''), true, 0.3);
+        eveAudio = makeAudio(__XA.eve.join(''), false, 0.85);
+        jingleAudio = makeAudio(__XA.jingle.join(''), true, 0.5);
+        fireAudio = makeAudio(__XA.fire.join(''), true, 0);
+        bellAudio = makeAudio(__XA.bell.join(''), false, 0.95);
+      }
+      if (!soundOn || document.hidden) return;
+      if (fireAudio.paused) tryPlay(fireAudio);
+      if (!seq.lit && !seq.active && musicAudio.paused) tryPlay(musicAudio);
+      if (seq.lit && !seq.active && !quietBeat && jingleAudio.paused) tryPlay(jingleAudio);
+      audioStarted = true;
+    }
+    function pauseAudio(){
+      [musicAudio, fireAudio, bellAudio, eveAudio, jingleAudio].forEach(function(a){ if (a) a.pause(); });
+    }
+    function playFrom(a, time){
+      if (!a) return;
+      a.currentTime = time;
+      tryPlay(a);
+    }
+    function syncSequenceAudio(){
+      if (!soundOn || document.hidden || (!seq.active && !quietBeat)) return;
+      if (seq.active) playFrom(eveAudio, seq.t + EVE_START_OFFSET);
+      var bellTime = seq.active ? seq.t : LIGHT_RISE_SECONDS + fxT;
+      var bellEnd = bellAudio && Number.isFinite(bellAudio.duration) ? bellAudio.duration : 8.5;
+      if (bellTime < bellEnd) playFrom(bellAudio, bellTime);
+    }
+    function startBellAudio(){
+      ensureAudio();
+      musicAudio.pause();
+      jingleAudio.pause();
+      syncSequenceAudio();
+    }
+    function playLitMusic(){
+      if (!soundOn) return;
+      if (eveAudio) eveAudio.pause();
+      if (musicAudio) musicAudio.pause();
+      if (jingleAudio && jingleAudio.paused) tryPlay(jingleAudio);
+    }
+    /* sound on/off */
+    var soundBtn = document.getElementById('soundBtn');
+    function setSound(on){
+      soundOn = on;
+      soundBtn.textContent = on ? '声音：开' : '声音：关';
+      soundBtn.classList.toggle('off', !on);
+      if (!on) pauseAudio();
+      else {
+        ensureAudio();
+        syncSequenceAudio();
+      }
+    }
+    soundBtn.addEventListener('click', function(){ setSound(!soundOn); });
+    /* full recording credits live behind the small source pill */
+    var creditEl = document.getElementById('credit');
+    var creditBtn = document.getElementById('creditBtn');
+    creditBtn.addEventListener('click', function(){
+      var open = creditEl.hasAttribute('hidden');
+      if (open) creditEl.removeAttribute('hidden'); else creditEl.setAttribute('hidden', '');
+      creditBtn.textContent = open ? '收起来源' : '录音来源 · 授权';
+    });
+
+    /* ================= PLAYER / CONTROLS ================= */
+    var player = { x: 8, z: 34.9, yaw: 0.12, pitch: -0.02 };
+    var keys = {};
+    var padState = { f: false, b: false, l: false, r: false };
+    var autoWalk = null, guidePose = false, seqGaze = false;
+    var walkBtn = document.getElementById('walkBtn');
+    var bellBtn = document.getElementById('bellBtn');
+    var caption = document.getElementById('caption');
+    var captionTimer = null;
+    function setCaption(txt){
+      caption.textContent = txt; caption.style.opacity = '1';
+      if (captionTimer) clearTimeout(captionTimer);
+      captionTimer = setTimeout(function(){ caption.style.opacity = '0'; }, 6500);
+    }
+    captionTimer = setTimeout(function(){ caption.style.opacity = '0'; }, 9000);
+    setTimeout(function(){ document.getElementById('hint').style.opacity = '0'; }, 9000);
+
+    function isWalkable(x, z){
+      var d = Math.hypot(x, z);
+      if (Math.abs(z - ENTRY_Z) < 0.53 && Math.abs(x) >= ENTRY_HALF - 0.27) return false;
+      if (z <= ENTRY_Z && d < 19.54){
+        if (Math.abs(x) < 1.6 && z > 5.9 && z < 12.4)
+          return d >= 6.25 && Math.hypot(x - towerPos.x, z - towerPos.z) >= 0.74;
+        if (d < 11.95) return false;
+        if (z < -16.9 && Math.abs(x) < 2.95) return false;
+        if (Math.hypot(x-3.1, z+18.6) < 0.7) return false;
+        if (Math.hypot(x-2.9, z+16.6) < 0.9 || Math.hypot(x+2.9, z+16.6) < 0.9) return false;
+        for (var i=0;i<COLS.length;i++)
+          if (Math.hypot(x-COLS[i].x, z-COLS[i].z) < 0.78) return false;
+        return true;
+      }
+      if (z >= ENTRY_Z && z < 23.9 && x > -2.41 && x < 10.43) return true;
+      if (x <= 5.57 || x >= 10.43 || z >= 35.95 || z < 23.9) return false;
+      for (var j=0;j<3;j++){
+        var ribZ = [24.8, 29, 33.5][j];
+        if (Math.abs(z-ribZ) < 0.40 && (x < 5.83 || x > 10.17)) return false;
+      }
+      return true;
+    }
+    function tryMove(nx, nz){
+      if (isWalkable(nx, nz)){
+        player.x = nx; player.z = nz;
+        return;
+      }
+      // Slide along the wall when the full step crosses a collision boundary.
+      if (isWalkable(nx, player.z)) player.x = nx;
+      if (isWalkable(player.x, nz)) player.z = nz;
+    }
+
+    /* pointer lock (desktop) + drag / swipe look (mouse & touch) */
+    var locked = false, dragging = false, lastPX = 0, lastPY = 0;
+    var dragId = null, dragStartX = 0, dragStartY = 0, dragMoved = 0;
+    var canvas = renderer.domElement;
+    canvas.addEventListener('click', function(){
+      ensureAudio();
+      if (!locked && !IS_MOBILE && dragMoved <= 8){
+        var p = canvas.requestPointerLock && canvas.requestPointerLock();
+        if (p && p.catch) p.catch(function(){});
+      }
+    });
+    document.addEventListener('pointerlockchange', function(){
+      locked = document.pointerLockElement === canvas;
+      dragEnd(null);
+    });
+    function clampPitch(){ player.pitch = Math.max(-1.45, Math.min(1.45, player.pitch)); }
+    document.addEventListener('mousemove', function(e){
+      if (locked && (e.movementX || e.movementY)){
+        if (dragId !== null) dragMoved += Math.hypot(e.movementX, e.movementY);
+        seqGaze = guidePose = false;
+        player.yaw -= e.movementX*0.0021; player.pitch -= e.movementY*0.0021;
+        clampPitch();
+      }
+    });
+    /* Swipe-to-look: one finger (or mouse) drags anywhere on the scene to
+       turn the view — horizontal drag turns, vertical drag looks up/down.
+       Buttons/pads are separate elements, so drags starting on them never
+       reach the canvas and movement input stays untouched. */
+    function dragBegin(x, y, id){
+      dragging = true; dragId = id;
+      lastPX = dragStartX = x; lastPY = dragStartY = y; dragMoved = 0;
+      ensureAudio();
+    }
+    function dragMove(x, y){
+      if (!dragging) return;
+      var dx = x - lastPX, dy = y - lastPY;
+      lastPX = x; lastPY = y;
+      dragMoved = Math.max(dragMoved, Math.hypot(x - dragStartX, y - dragStartY));
+      if (!dx && !dy) return;
+      seqGaze = guidePose = false;
+      if (autoWalk) cancelAutoWalk();
+      var S = 0.0046;   /* rad per px — a ~200px swipe turns ~53° */
+      player.yaw -= dx*S; player.pitch -= dy*S;
+      clampPitch();
+    }
+    function dragEnd(id){
+      if (id !== null && id !== dragId) return;
+      dragging = false; dragId = null;
+    }
+    canvas.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+    canvas.addEventListener('pointerdown', function(e){
+      if (e.button !== 0 || dragging || dragId !== null) return;
+      if (locked){ dragId = e.pointerId; dragMoved = 0; return; }
+      dragBegin(e.clientX, e.clientY, e.pointerId);
+      if (canvas.setPointerCapture && e.pointerId != null){
+        try { canvas.setPointerCapture(e.pointerId); } catch(err){}
+      }
+    });
+    canvas.addEventListener('pointermove', function(e){
+      if (dragging && (dragId === null || e.pointerId === dragId)) dragMove(e.clientX, e.clientY);
+    });
+    canvas.addEventListener('pointerup', function(e){
+      var tap = dragId === e.pointerId && dragMoved <= 8 && e.button === 0;
+      dragEnd(e.pointerId);
+      if (tap) tapTower(e);
+    });
+    canvas.addEventListener('lostpointercapture', function(e){ dragEnd(e.pointerId); });
+    canvas.addEventListener('pointercancel', function(e){ dragEnd(e.pointerId); });
+    window.addEventListener('pointerup', function(e){ dragEnd(e.pointerId); });
+    window.addEventListener('pointercancel', function(e){ dragEnd(e.pointerId); });
+    /* Touch fallback for webviews without Pointer Events */
+    if (!window.PointerEvent){
+      var tId = null;
+      canvas.addEventListener('touchstart', function(e){
+        var t = e.changedTouches[0]; if (!t) return;
+        tId = t.identifier; dragBegin(t.clientX, t.clientY, null);
+      }, { passive: true });
+      canvas.addEventListener('touchmove', function(e){
+        for (var i=0;i<e.changedTouches.length;i++){
+          var t = e.changedTouches[i];
+          if (t.identifier === tId){ dragMove(t.clientX, t.clientY); break; }
+        }
+        if (e.cancelable) e.preventDefault();
+      }, { passive: false });
+      function touchEnd(e){
+        for (var i=0;i<e.changedTouches.length;i++)
+          if (e.changedTouches[i].identifier === tId){ tId = null; dragEnd(null); }
+      }
+      canvas.addEventListener('touchend', touchEnd);
+      canvas.addEventListener('touchcancel', touchEnd);
+    } else {
+      canvas.addEventListener('touchstart', function(e){ ensureAudio(); }, { passive: true });
+    }
+
+    window.addEventListener('keydown', function(e){
+      if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') keys[e.code] = true;
+      if (/^(Key[WASD]|Arrow(Up|Down|Left|Right))$/.test(e.code)){
+        cancelAutoWalk();
+        keys[e.code] = true; ensureAudio();
+      }
+      if (e.code === 'KeyE' && !e.repeat) tryRing();
+      if (e.code.startsWith('Arrow')) e.preventDefault();
+    });
+    window.addEventListener('keyup', function(e){ keys[e.code] = false; });
+    /* a missed keyup / pointerup after focus loss must never leave the
+       player walking on their own */
+    function clearManualInput(){
+      keys = {};
+      padClear();
+      dragEnd(null);
+      tId = padTouchId = null;
+    }
+    window.addEventListener('blur', clearManualInput);
+
+    /* on-screen move pad — Minecraft-style: press and keep sliding across
+       the pad; direction follows the finger (8-way, diagonals included)
+       without lifting. The pad owns one pointer; look-drag uses another,
+       so walking and looking work at the same time. */
+    var movePad = document.getElementById('movePad');
+    var padBtnEls = { f: movePad.querySelector('.up'), b: movePad.querySelector('.down'),
+                      l: movePad.querySelector('.left'), r: movePad.querySelector('.right') };
+    var padPointerId = null;
+    var padCenter = null;
+    function padRefresh(){
+      for (var k in padBtnEls) if (padBtnEls[k]) padBtnEls[k].classList.toggle('on', !!padState[k]);
+    }
+    function padMeasure(){
+      var r = movePad.getBoundingClientRect();
+      padCenter = { x: r.left + r.width/2, y: r.top + r.height/2 };
+    }
+    /* Direction is measured from the CENTRE of the 3×3 cross (the pad's
+       middle cell). The old code measured from the ▼ button's own centre,
+       so the ▼ button's centre sat inside the dead zone — pressing ▼
+       dead-on did nothing, and every other direction was offset. */
+    function padFromPoint(cx, cy){
+      if (!padCenter) padMeasure();
+      var dx = cx - padCenter.x, dy = cy - padCenter.y;
+      var len = Math.hypot(dx, dy);
+      if (len < 12){ padState.f = padState.b = padState.l = padState.r = false; }
+      else {
+        var nx = dx/len, ny = dy/len;
+        padState.f = ny < -0.38; padState.b = ny > 0.38;
+        padState.l = nx < -0.38; padState.r = nx > 0.38;
+      }
+      padRefresh();
+    }
+    function padClear(){
+      padPointerId = null;
+      padState.f = padState.b = padState.l = padState.r = false;
+      padRefresh();
+    }
+    movePad.addEventListener('pointerdown', function(e){
+      if (padPointerId !== null) return;   /* a second finger must not steal the tracked one */
+      e.preventDefault(); ensureAudio(); cancelAutoWalk();
+      padPointerId = e.pointerId; padMeasure();
+      if (movePad.setPointerCapture){ try { movePad.setPointerCapture(e.pointerId); } catch(err){} }
+      padFromPoint(e.clientX, e.clientY);
+    });
+    movePad.addEventListener('pointermove', function(e){
+      if (padPointerId !== null && e.pointerId === padPointerId) padFromPoint(e.clientX, e.clientY);
+    });
+    ['pointerup','pointercancel'].forEach(function(ev){
+      movePad.addEventListener(ev, function(e){
+        if (padPointerId !== null && e.pointerId === padPointerId) padClear();
+      });
+    });
+    /* if the system steals the gesture, capture is lost without a
+       pointerup — without this the pad state could stick ON forever */
+    movePad.addEventListener('lostpointercapture', function(e){ if (padPointerId === e.pointerId) padClear(); });
+    movePad.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+    if (!window.PointerEvent){
+      var padTouchId = null;
+      movePad.addEventListener('touchstart', function(e){
+        var t = e.changedTouches[0]; if (!t || padTouchId !== null) return;
+        padTouchId = t.identifier; ensureAudio(); cancelAutoWalk();
+        padFromPoint(t.clientX, t.clientY);
+        if (e.cancelable) e.preventDefault();
+      }, { passive: false });
+      movePad.addEventListener('touchmove', function(e){
+        for (var i=0;i<e.changedTouches.length;i++){
+          var t = e.changedTouches[i];
+          if (t.identifier === padTouchId){ padFromPoint(t.clientX, t.clientY); break; }
+        }
+        if (e.cancelable) e.preventDefault();
+      }, { passive: false });
+      function padTouchEnd(e){
+        for (var i=0;i<e.changedTouches.length;i++)
+          if (e.changedTouches[i].identifier === padTouchId){ padTouchId = null; padClear(); }
+      }
+      movePad.addEventListener('touchend', padTouchEnd);
+      movePad.addEventListener('touchcancel', padTouchEnd);
+    }
+    var DESTINATION = [0, 12.35];
+    var WAYPOINTS = [[8,34.5], [8,31], [8,23.0], [5.7,22.3], [2.0,21.25],
+      [0,19.8], [0,18.2], [0,15.0]];
+    // Links around the clock tower and behind the hearth chairs keep the guide
+    // available from either side of these obstacles.
+    for (var guideSide of [-1,1]){
+      WAYPOINTS.push([guideSide*1.15,7.65], [guideSide*1.15,9.95],
+        [guideSide*4.8,-17.6], [guideSide*4,-18.95]);
+    }
+    for (var wi=0;wi<20;wi++){
+      var wa = wi*Math.PI/10;
+      WAYPOINTS.push([14.9*Math.sin(wa), 14.9*Math.cos(wa)]);
+    }
+    function directWalk(from, to){
+      var dx=to[0]-from[0], dz=to[1]-from[1], d=Math.hypot(dx,dz);
+      var steps = Math.ceil(d / 0.14);
+      for (var j=1;j<=steps;j++)
+        if (!isWalkable(from[0]+j/steps*dx, from[1]+j/steps*dz)) return false;
+      return true;
+    }
+    function routeToTree(){
+      var nodes = [[player.x,player.z]].concat(WAYPOINTS, [DESTINATION]);
+      var end = nodes.length-1, costs = nodes.map(function(){ return Infinity; });
+      var prev = [], used = [];
+      costs[0] = 0;
+      while (true){
+        var best = -1;
+        for (var ni=0;ni<nodes.length;ni++)
+          if (!used[ni] && Number.isFinite(costs[ni]) && (best < 0 || costs[ni] < costs[best])) best = ni;
+        if (best < 0) return null;
+        if (best === end) break;
+        used[best] = true;
+        for (var n=1;n<nodes.length;n++){
+          var candidate = costs[best] + Math.hypot(nodes[n][0]-nodes[best][0], nodes[n][1]-nodes[best][1]);
+          if (!used[n] && candidate < costs[n] && directWalk(nodes[best], nodes[n])){
+            costs[n] = candidate; prev[n] = best;
+          }
+        }
+      }
+      var route = [];
+      for (var n2=end;n2!==0;n2=prev[n2]) route.unshift(nodes[n2]);
+      return route;
+    }
+    function finishAutoWalk(){
+      autoWalk = null; walkBtn.classList.remove('walking'); walkBtn.textContent = '走向圣诞树 →';
+    }
+    function cancelAutoWalk(){
+      guidePose = seqGaze = false;
+      if (autoWalk) finishAutoWalk();
+    }
+    walkBtn.addEventListener('click', function(){
+      ensureAudio();
+      if (autoWalk){ cancelAutoWalk(); return; }
+      var route = routeToTree();
+      if (!route){
+        setCaption('请先走回主通道，再使用带路。');
+        return;
+      }
+      seqGaze = false; guidePose = false;
+      autoWalk = { i: 0, route: route };
+      walkBtn.classList.add('walking'); walkBtn.textContent = '停下';
+    });
+
+    /* ================= LIGHTING SEQUENCE ================= */
+    var seq = { active: false, t: 0, lit: false, starRamp: 0, lastTier: -1, pulse: 0 };
+    var fxT = -1, quietBeat = false;
+    var bellSwing = 0;
+    var trainAngle = trainState.angle, trainSpeedF = 1;
+    function nearTower(){
+      return Math.hypot(player.x - towerPos.x, player.z - towerPos.z) < 4.4;
+    }
+    function tryRing(){
+      if (seq.active) return;
+      if (!nearTower()){
+        if (!seq.lit) setCaption('先走到树下的小镇——钟楼就在圣诞树南边，亮着时钟的那座。');
+        return;
+      }
+      finishAutoWalk();
+      seq.active = true; seq.lit = false; seq.t = 0; seq.lastTier = -1; seq.pulse = 0;
+      seq.starRamp = 0; bellSwing = 1; fxT = -1;
+      quietBeat = false; seqGaze = !REDUCED; guidePose = false;
+      fxDust.visible = false; fxFlash.material.opacity = fxRing.material.opacity = 0;
+      fxCross.material.opacity = fxBeam.material.opacity = 0;
+      if (fxCrown){ fxCrown.material.opacity = 0; fxCrownCore.material.opacity = 0; fxRayMat.opacity = 0; }
+      if (fxWave){ fxWave.visible = false; fxWave.material.opacity = 0; }
+      if (fxBurst){ fxBurst.visible = false; fxBurst.material.opacity = 0;
+        fxBurstVel.set(fxBurstVel0);
+        for (var bi2=0; bi2<fxBurstPos.length; bi2+=3){ fxBurstPos[bi2] = 0; fxBurstPos[bi2+1] = TREE_H + 0.55; fxBurstPos[bi2+2] = 0; }
+        fxBurst.geometry.attributes.position.needsUpdate = true; }
+      renderer.toneMappingExposure = BASE_EXPOSURE;
+      startBellAudio();
+      bellBtn.disabled = true; bellBtn.classList.remove('near');
+      if (!IS_MOBILE) bellBtn.textContent = '钟声响起……';
+      setCaption('清亮的钟声传开——金光正沿着枝条，从树根一圈圈向上亮起。');
+    }
+    bellBtn.addEventListener('click', tryRing);
+    window.__xmas = { player: player, tryRing: tryRing, seq: seq, isWalkable: isWalkable,
+      train: trainState, bridgeAngle: 2.35,
+      info: function(){ return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles, pixelRatio: renderer.getPixelRatio() }; },
+      setTrainAngle: function(a){ trainAngle = a; updateTrain(a); } };
+    var raycaster = new THREE.Raycaster(), tapPoint = new THREE.Vector2();
+    function tapTower(e){
+      if (!nearTower()) return;
+      tapPoint.set(locked ? 0 : (e.clientX/window.innerWidth)*2 - 1,
+        locked ? 0 : -(e.clientY/window.innerHeight)*2 + 1);
+      raycaster.setFromCamera(tapPoint, camera);
+      raycaster.far = 6;
+      if (raycaster.intersectObject(towerGroup, true).length) tryRing();
+    }
+
+    var tmpColor = new THREE.Color(), bulbTint = new THREE.Color(0xffd9a3);
+    var bulbRefreshAt = 0, waveY = 0;
+    function smooth01(v){ var q = Math.max(0, Math.min(1, v)); return q*q*(3 - 2*q); }
+    function updateTreeLights(dt, tNow){
+      if (seq.active){
+        var progress = Math.min(1, seq.t/LIGHT_RISE_SECONDS);
+        /* hard acceleration: the climb starts stately and ends in a
+           rush — wave speed grows roughly tenfold from the first ring
+           to the last, so the per-ring pulses crowd closer and closer
+           together as the light nears the star */
+        waveY = (TREE_H+0.6)*(progress*0.22 + 0.78*Math.pow(progress, 3));
+        var band = Math.floor(waveY/1.54);
+        if (band > seq.lastTier){ seq.lastTier = band; seq.pulse = 1; }
+        seq.starRamp = 0.34*smooth01((seq.t - 4.8)/0.70);
+        if (seq.t >= LIGHT_RISE_SECONDS){
+          seq.active = false; seq.lit = true;
+          fxT = 0; quietBeat = true;
+          if (eveAudio) eveAudio.pause();
+          if (musicAudio) musicAudio.pause();
+          if (!IS_MOBILE) bellBtn.textContent = '再次轻碰钟楼';
+          setCaption('星星亮了——一道金光冲上穹顶，光柱连着星星与穹顶，光正沿着肋骨洒下来。');
+        }
+      }
+
+      if ((seq.active || seq.lit) && tNow >= bulbRefreshAt){
+        bulbRefreshAt = tNow + (IS_MOBILE ? 1/27 : 1/38);
+        for (var i=0;i<lightData.length;i++){
+          var d = lightData[i], level = d.base*(0.76 + 0.23*Math.sin(tNow*1.37+d.seed*2));
+          var lit = seq.active ? smooth01((waveY-d.y+0.47)/1.27) : 1;
+          var crest = seq.active ? Math.exp(-Math.pow((d.y - waveY + 0.24)/0.57, 2)) : 0;
+          tmpColor.copy(bulbTint).multiplyScalar(0.08 + level*(0.15 + lit*1.15 + crest*(1.8 + seq.pulse*1.1)));
+          bulbColors.setXYZ(i, tmpColor.r, tmpColor.g, tmpColor.b);
+        }
+        bulbColors.needsUpdate = true;
+      }
+      for (var k=0;k<riseRings.length;k++){
+        var wave = riseRings[k], y = waveY - k*0.76;
+        wave.visible = seq.active && !REDUCED && y > 0.64 && y < 17.9;
+        if (wave.visible){
+          wave.position.y = y;
+          var r = riseRings.radiusAt(y) + 0.23 + 0.08*k;
+          wave.scale.set(r, 0.75, r);
+          wave.material.opacity = Math.min(1, (0.74-0.17*k)*(1 + seq.pulse*0.6))*smooth01(y/2)*smooth01((18.05-y)/1.4);
+        }
+      }
+
+      if (seq.pulse > 0) seq.pulse = Math.max(0, seq.pulse - dt/0.30);
+      if (seq.lit) seq.starRamp = Math.min(1, seq.starRamp + dt/0.72);
+      var sr = seq.starRamp, swell = seq.lit ? 1 : seq.active ? smooth01(seq.t/5.5) : 0;
+      starMat.emissiveIntensity = 0.13 + sr*0.58;
+      starLight.intensity = sr*29 + seq.pulse*7*swell;
+      starGlow.material.opacity = 0.055 + sr*0.42;
+      treeGlowLight.intensity = 23 + swell*17 + seq.pulse*15;
+
+      /* ---- hall ambience arc: a held breath before the star, then a
+         warmer, brighter room than before the ring ----
+         In the last ~1.6 s of the climb the hall lights sink to ~45 %
+         (the tree's own additive glow is unaffected, so the contrast
+         keeps growing), then ignition throws the room open and it
+         settles ≈18 % brighter than before with the warm bounce up
+         and the cool moon key pulled back — "lit" reads warmer, not
+         just brighter. Only intensities of lights that already exist
+         are touched; nothing new is added. */
+      var ambF = 1, warmF = 1;
+      if (seq.active){
+        var dimIn = smooth01((seq.t - (LIGHT_RISE_SECONDS - 1.6))/1.1);
+        ambF = 1 - 0.55*dimIn; warmF = 1 - 0.25*dimIn;
+      } else if (seq.lit){
+        var settle = fxT < 0 ? 1 : smooth01(fxT/1.8);
+        ambF = 0.45 + 0.75*settle + (fxT >= 0 && fxT < 1.1 ? 0.13*Math.exp(-fxT*2.6) : 0);
+        warmF = 0.75 + 0.55*settle;
+      }
+      hemiLight.intensity = HEMI_BASE * ambF;
+      ambLight.intensity = AMB_BASE * ambF;
+      moonLight.intensity = MOON_BASE * (seq.lit ? 0.88 : (ambF < 1 ? 0.55 + 0.45*ambF : 1));
+      bounceLight.intensity = BOUNCE_BASE * warmF;
+      var gs = 3.5 + sr*2.3 + Math.sin(tNow*1.6)*0.16*sr;
+      starGlow.scale.set(gs, gs, 1);
+      starGroup.rotation.y = 0.14 + Math.sin(tNow*0.43)*0.22;
+      treeGlowPts.material.opacity = 0.16 + swell*0.23 + seq.pulse*0.20;
+      reflPoints.visible = seq.lit;
+      reflMat.opacity = sr*0.5;
+      if (fxT < 0) {
+        /* anticipation: in the last heartbeat before ignition the
+           star gathers itself, shrinking to ~55 %, so the pop that
+           follows reads as an explosion rather than a fade-in */
+        var shrink = seq.active ? smooth01((seq.t - (LIGHT_RISE_SECONDS - 0.38))/0.38) : 0;
+        starGroup.scale.setScalar(1.24*(1 - 0.45*shrink));
+        return;
+      }
+
+      fxT += dt;
+      if (quietBeat && fxT >= 3.4){
+        quietBeat = false;
+        playLitMusic();
+      }
+      if (fxT > 9.5) seqGaze = false;
+      /* exposure: one hard pulse (sharp attack, ~1 s decay) plus a
+         small permanent lift once lit. Peak ≈+34 % — and because the
+         hall was dimmed to 45 % a heartbeat earlier, the perceived
+         jump is far bigger than the number. The flash sprite itself
+         stays gold and capped: a dramatic beat, never a white frame. */
+      var expPulse = !REDUCED && fxT < 1.15 ? 0.34*Math.exp(-fxT*2.9)*smooth01(fxT/0.045) : 0;
+      renderer.toneMappingExposure = BASE_EXPOSURE * (1 + expPulse + 0.05*smooth01(fxT/2.2));
+      starLight.intensity = sr*29 + 26*Math.exp(-fxT*2.4);
+      treeGlowLight.intensity += 20*Math.exp(-fxT*2.2);
+      fxFlash.material.opacity = !REDUCED ? Math.min(0.85,
+        0.88*Math.exp(-fxT*2.7)*smooth01(fxT/0.04) + 0.34*Math.exp(-Math.pow((fxT-0.42)/0.13, 2))) : 0;
+      if (!REDUCED){
+        var fls = 7 + 15*(1 - Math.exp(-fxT*2.2));
+        fxFlash.scale.set(fls, fls, 1);
+      }
+      fxRing.material.opacity = !REDUCED && fxT < 2.3 ? 0.78*(1 - fxT/2.3)**2 : 0;
+      if (fxRing.material.opacity > 0){
+        var fs = 2.0 + 24*smooth01(fxT/2.3);
+        fxRing.scale.set(fs, fs, 1);
+      }
+      /* the 3-D shockwave ring, expanding at the dome-glint sweep
+         speed so its front and the glass lighting arrive together */
+      if (fxWave){
+        fxWave.visible = !REDUCED && fxT < 2.15;
+        if (fxWave.visible){
+          var wr = 1.1 + 11.8*fxT;
+          fxWave.scale.set(wr, wr, wr);
+          fxWave.material.opacity = 0.85*Math.pow(1 - fxT/2.15, 1.6)*smooth01(fxT/0.05);
+        }
+      }
+      /* star pop: slams from the gathered 55 % to ~175 % in 0.18 s,
+         then rings down elastically and settles a touch larger than
+         its unlit size */
+      if (!REDUCED && fxT < 0.18){
+        var pk = fxT/0.18, pe = 1 - (1-pk)*(1-pk);
+        starGroup.scale.setScalar(1.24*(0.55 + 1.20*pe));
+      } else if (!REDUCED && fxT < 2.6){
+        var pt2 = fxT - 0.18;
+        starGroup.scale.setScalar(1.24*(1.13 + 0.62*Math.exp(-pt2*3.4)*Math.cos(pt2*10.5)));
+      } else starGroup.scale.setScalar(1.24*(REDUCED ? 1 : 1.13));
+      fxCross.material.opacity = REDUCED ? 0.12 : Math.min(0.9, 0.30 + 0.62*Math.exp(-fxT*0.85)) * smooth01(fxT/0.30);
+      fxCross.material.rotation += REDUCED ? 0 : dt*0.13;
+      fxCross.scale.setScalar(4.4 + 4.6*Math.exp(-fxT*1.05));
+      /* radial spark burst: fast gold sparks under drag and gravity,
+         spent by ≈3 s, handing over to the slow dust drift below */
+      if (fxBurst){
+        fxBurst.visible = !REDUCED && fxT < 3.1;
+        if (fxBurst.visible){
+          fxBurst.material.opacity = 0.9*(1 - smooth01((fxT-1.7)/1.4));
+          var drag = Math.exp(-dt*1.15);
+          for (var bj=0; bj<fxBurstVel.length; bj+=3){
+            fxBurstVel[bj] *= drag; fxBurstVel[bj+2] *= drag;
+            fxBurstVel[bj+1] = fxBurstVel[bj+1]*drag - dt*2.6;
+            fxBurstPos[bj] += fxBurstVel[bj]*dt;
+            fxBurstPos[bj+1] += fxBurstVel[bj+1]*dt;
+            fxBurstPos[bj+2] += fxBurstVel[bj+2]*dt;
+          }
+          fxBurst.geometry.attributes.position.needsUpdate = true;
+        }
+      }
+      /* the top-of-dome effect, restored and kept: the beam no longer
+         dies after the ignition beat. It surges as the shockwave
+         arrives, then settles to a steady column (opacity ≈0.30) with
+         a slow breathing shimmer, turning almost imperceptibly so the
+         crossed planes keep catching new angles; the crown halo at
+         the apex and the rays down the ribs settle with it. All of it
+         stays for as long as the tree is lit — from under the tree
+         the column crosses the whole upper view, and from the tour's
+         end point the lit apex sits inside the star-gaze frame.
+         Peaks are capped well below white-out, and under reduced
+         motion everything is simply present, static and dimmer. */
+      var topIn = smooth01(fxT/0.9);
+      var topSurge = Math.exp(-fxT*1.35);
+      var breathe = REDUCED ? 1 : 1 + 0.07*Math.sin(tNow*1.25) + 0.04*Math.sin(tNow*0.53 + 1.7);
+      fxBeam.material.opacity = REDUCED ? 0.16*topIn :
+        topIn * (0.30 + 0.34*topSurge) * breathe;
+      if (!REDUCED) fxBeam.rotation.y = tNow*0.06;
+      if (fxCrown){
+        fxCrown.material.opacity = REDUCED ? 0.30*topIn :
+          topIn * (0.40 + 0.26*topSurge) * breathe;
+        var crownS = 14 + (REDUCED ? 0 : 2.6*topSurge + 0.5*Math.sin(tNow*0.8));
+        fxCrown.scale.set(crownS, crownS, 1);
+        fxCrownCore.material.opacity = REDUCED ? 0.34*topIn :
+          topIn * (0.52 + 0.28*topSurge) * breathe;
+        fxRayMat.opacity = REDUCED ? 0.10*topIn :
+          topIn * (0.15 + 0.11*topSurge) * (1 + 0.10*Math.sin(tNow*0.9 + 0.6));
+        if (!REDUCED) fxRays.rotation.y = tNow*0.028;
+      }
+
+      if (fxT < 3.4 || !reflPoints.userData.glintsReady){
+        var rc2 = reflPoints.geometry.attributes.color;
+        for (var p=0;p<reflDelay.length;p++){
+          /* distance-based delay: glints nearest the star catch the
+             light first, the wave then runs outward and downward
+             across the glass layer by layer */
+          var front = fxT - reflDelay[p]*0.085;
+          var glow = smooth01(front/0.9) * reflBright[p] * (1 + 1.1*Math.exp(-Math.pow((front-0.42)/0.30, 2)));
+          rc2.setXYZ(p, glow, glow*0.87, glow*0.70);
+        }
+        rc2.needsUpdate = true; reflPoints.userData.glintsReady = true;
+      }
+      fxDust.visible = !REDUCED && fxT < 10.5;
+      if (fxDust.visible){
+        fxDust.material.opacity = smooth01(fxT/0.55)*(1-smooth01((fxT-5.5)/5))*0.92;
+        for (var di=0;di<fxDustSeed.length/2;di++){
+          fxDustPos[di*3+1] -= fxDustSeed[di*2]*dt;
+          fxDustPos[di*3] += Math.sin(tNow*0.9 + fxDustSeed[di*2+1])*dt*0.14;
+          if (fxDustPos[di*3+1] < 14.6) fxDustPos[di*3+1] = 21.6 + Math.random()*0.8;
+        }
+        fxDust.geometry.attributes.position.needsUpdate = true;
+      }
+    }
+
+    /* ================= MAIN LOOP ================= */
+    var lastNow = performance.now()/1000, elapsed = 0;
+    var fadeIn = document.getElementById('fadeIn');
+    var started = false;
+    var emaDt = 1/60, prCooldown = 48, reflectionPending = false;
+    var captionFlags = { hall: false, town: false, tree: false };
+    function queueReflection(){
+      if (reflectionPending || document.hidden) return;
+      reflectionPending = true;
+      var update = function(){
+        reflectionPending = false;
+        if (!document.hidden && !seq.active && !quietBeat){
+          try { captureReflection(); } catch(e){ console.warn('彩球反射暂未更新', e); }
+        }
+      };
+      if (window.requestIdleCallback) window.requestIdleCallback(update, { timeout: 650 });
+      else setTimeout(update, 120);
+    }
+    function easeYaw(target, dt, rate){
+      var offset = target-player.yaw;
+      player.yaw += Math.atan2(Math.sin(offset), Math.cos(offset))*Math.min(1, dt*rate);
+    }
+    function animate(){
+      requestAnimationFrame(animate);
+      if (document.hidden) return;
+      try {
+        var nowS = performance.now()/1000;
+        var frameDt = nowS - lastNow; lastNow = nowS;
+        var dt = Math.min(frameDt, 0.085); elapsed += dt;
+        var t = elapsed;
+        emaDt = emaDt*0.95 + Math.max(0.001, Math.min(0.16, frameDt))*0.05;
+        if (--prCooldown <= 0){
+          var nextPR = curPR;
+          var lower = IS_MOBILE ? 0.72 : 0.6;
+          if (emaDt > (IS_MOBILE ? 0.030 : 0.035)) nextPR = Math.min(curPR, Math.max(lower, curPR - 0.12));
+          else if (emaDt < 0.021) nextPR = Math.min(TARGET_PR, curPR + 0.08);
+          if (Math.abs(nextPR-curPR)>0.015){
+            curPR = nextPR;
+            renderer.setPixelRatio(curPR);
+          }
+          prCooldown = 105;
+        }
+
+        /* --- movement --- */
+        var speed = (keys.ShiftLeft || keys.ShiftRight) ? 5.2 : 3.1;
+        var mx = 0, mz = 0;
+        if (keys.KeyW || keys.ArrowUp || padState.f) mz += 1;
+        if (keys.KeyS || keys.ArrowDown || padState.b) mz -= 1;
+        if (keys.KeyA || keys.ArrowLeft || padState.l) mx -= 1;
+        if (keys.KeyD || keys.ArrowRight || padState.r) mx += 1;
+        var moving = false;
+        if (autoWalk){
+          var w = autoWalk.route[autoWalk.i];
+          var dx = w[0]-player.x, dz = w[1]-player.z, dist = Math.hypot(dx,dz);
+          var finalLeg = autoWalk.i === autoWalk.route.length-1;
+          var step = speed*0.92*dt;
+          if (dist <= step){
+            tryMove(w[0], w[1]);
+            autoWalk.i++;
+            if (finalLeg){
+              finishAutoWalk(); guidePose = true;
+              setCaption('到了。钟楼就在正前方，轻碰它，点亮圣诞树。');
+            }
+          } else {
+            easeYaw(finalLeg && dist < 2.25 ? 0 : Math.atan2(-dx, -dz), dt, 5.0);
+            var pTgt = finalLeg ? 0.39*Math.max(0,1-dist/4.6) : 0;
+            player.pitch += (pTgt - player.pitch) * Math.min(1, dt*3.6);
+            tryMove(player.x + dx/dist*step, player.z + dz/dist*step);
+            moving = true;
+          }
+        } else if (mx || mz){
+          guidePose = seqGaze = false;
+          var len = Math.hypot(mx, mz); mx/=len; mz/=len;
+          var s = Math.sin(player.yaw), c = Math.cos(player.yaw);
+          var wx = (-s*mz) + (c*mx), wz = (-c*mz) + (-s*mx);
+          tryMove(player.x + wx*speed*dt, player.z + wz*speed*dt);
+          moving = true;
+        } else if (seqGaze || guidePose){
+          var gazePitch = seqGaze ?
+            Math.atan2(TREE_H - EYE, Math.hypot(player.x, player.z)) - (seq.lit ? 0.12 : 0.52 - 0.34*smooth01(seq.t/5.4)) : 0.39;
+          easeYaw(seqGaze ? Math.atan2(player.x, player.z) : 0, dt, 3.5);
+          player.pitch += (gazePitch-player.pitch)*Math.min(1, dt*2.8);
+        }
+        var bobY = (moving && !REDUCED) ? Math.sin(t*8.4)*0.028 : 0;
+        camera.position.set(player.x, EYE + bobY, player.z);
+        camera.rotation.order = 'YXZ';
+        camera.rotation.y = player.yaw; camera.rotation.x = player.pitch; camera.rotation.z = 0;
+
+        /* --- captions & bell availability --- */
+        var dCenter = Math.hypot(player.x, player.z);
+        if (!captionFlags.hall && dCenter < 18.5 && player.z < ENTRY_Z - 0.35){
+          captionFlags.hall = true;
+          if (!seq.lit) setCaption('视野一下子打开了——六层楼高的圣诞树立在穹顶大厅中央，抬头才能看见树顶的星星。');
+        }
+        if (!captionFlags.town && dCenter < 13.5){
+          captionFlags.town = true;
+          if (!seq.lit && !seq.active) setCaption('树下围着一圈微缩圣诞小镇，红色小火车正穿过积雪的屋顶和石桥。走近南边的钟楼。');
+        }
+        if (!captionFlags.tree && dCenter < 7.6){
+          captionFlags.tree = true;
+          if (!seq.active) setCaption('你站到了树下——眼前的玻璃彩球里，映着整棵树的倒影；钟楼就在身旁。');
+        }
+        if (seq.lit && !reflectedLit && fxT > 6 && dCenter < 9 && !reflectionPending) queueReflection();
+        var near = nearTower();
+        if (!seq.active){
+          bellBtn.classList.toggle('show', near);
+          bellBtn.classList.toggle('near', near);
+          bellBtn.disabled = !near;
+        } else {
+          bellBtn.classList.remove('show');
+        }
+
+        /* --- sequence --- */
+        if (seq.active) seq.t += dt;
+        updateTreeLights(dt, t);
+        // A minimized window can suspend rendering without a visibility event.
+        if (frameDt > 0.25) syncSequenceAudio();
+        if (bellSwing > 0.01 && bellGroup){
+          bellGroup.rotation.x = Math.sin(t*5.2)*0.4*bellSwing;
+          bellSwing *= Math.pow(0.45, dt);
+        } else if (bellGroup) bellGroup.rotation.x *= 0.9;
+
+        /* --- ambient animation --- */
+        var inCross = Math.abs(player.x) < 1.5 && player.z > 9.6 && player.z < 11.6 &&
+          Math.cos(trainAngle) > 0 && Math.abs(Math.sin(trainAngle)*trainState.R) < 2.5;
+        trainSpeedF += ((inCross ? 0.2 : 1) - trainSpeedF) * Math.min(1, dt*2.5);
+        trainAngle += dt * (REDUCED ? 0.031 : 0.055) * trainSpeedF;
+        updateTrain(trainAngle);   /* each vehicle follows the track by arc length; the group itself never rotates */
+        if (fireLight){
+          var fl2 = 0.82 + Math.sin(t*11)*0.1 + Math.sin(t*23.7)*0.08 + Math.random()*0.05;
+          flameTime.value = t;
+          fireLight.intensity = 18*fl2;
+          if (flamePts) flamePts.material.size = 0.061 + Math.sin(t*12.3)*0.011;
+          if (flameData){
+            var fp3 = flameData.pos, fs3 = flameData.seed, fc3 = flameData.cols;
+            for (var fi3=0; fi3<flameData.n; fi3++){
+              var life = fp3[fi3*3+1]/1.05;
+              fp3[fi3*3+1] += dt*fs3[fi3*2]*(1.15 - life*0.5);
+              fp3[fi3*3] += Math.sin(t*6 + fs3[fi3*2+1])*dt*0.12;
+              /* taper: the stream pulls inward as it climbs, so the
+                 flame silhouette narrows to a tongue instead of a
+                 constant-width column */
+              fp3[fi3*3] *= (1 - dt*0.55*life);
+              fp3[fi3*3+2] *= (1 - dt*0.3*life);
+              if (fp3[fi3*3+1] > 1.05){
+                fp3[fi3*3] = (Math.random()-0.5)*1.15;
+                fp3[fi3*3+1] = 0.02;
+                fp3[fi3*3+2] = (Math.random()-0.5)*0.36;
+              }
+              var heat = 1 - life;
+              fc3[fi3*3] = heat;
+              fc3[fi3*3+1] = heat*(0.12 + heat*0.47);
+              fc3[fi3*3+2] = heat*heat*0.15;
+            }
+            flamePts.geometry.attributes.position.needsUpdate = true;
+            flamePts.geometry.attributes.color.needsUpdate = true;
+          }
+          emberMat.color.setHSL(0.047, 0.88, 0.16 + Math.sin(t*7)*0.025);
+        }
+        if (fireAudio && audioStarted && soundOn){
+          var dFire = Math.hypot(player.x - 0, player.z + 19.1);
+          var targetF = Math.max(0, 0.42 - dFire*0.017) + (seq.lit ? 0.10 : 0);
+          targetF = Math.min(0.5, targetF);
+          if (Math.abs(targetF - lastFireVol) > 0.02){
+            lastFireVol = targetF; fireAudio.volume = targetF;
+          }
+        }
+        updateSnow(snowOut, dt, t);
+        updateSnow(snowA, dt, t);
+        updateSnow(snowB, dt, t);
+
+        renderer.render(scene, camera);
+      } catch(err) {
+        errBox.style.display = 'block'; errBox.textContent = '出错了：' + err.message;
+      }
+    }
+    function startScene(){
+      // Warm the offscreen reflection and its shaders before enabling walking.
+      // Later refreshes can reuse the same programs and render target.
+      try { captureReflection(); } catch(e){ console.warn('彩球反射暂未更新', e); }
+      try {
+        camera.position.set(player.x, EYE, player.z);
+        camera.rotation.set(player.pitch, player.yaw, 0, 'YXZ');
+        renderer.render(scene, camera);
+      } catch(e){
+        errBox.style.display = 'block'; errBox.textContent = '出错了：' + e.message;
+        return;
+      }
+      started = true;
+      fadeIn.classList.add('hide');
+      fadeIn.setAttribute('aria-hidden', 'true');
+      lastNow = performance.now()/1000;
+      requestAnimationFrame(animate);
+    }
+    function scheduleStart(){
+      // Give the loading status a chance to paint before the first WebGL draw.
+      requestAnimationFrame(function(){ requestAnimationFrame(startScene); });
+    }
+    if (document.readyState === 'loading')
+      document.addEventListener('DOMContentLoaded', scheduleStart, { once: true });
+    else scheduleStart();
+
+    document.addEventListener('visibilitychange', function(){
+      clearManualInput();
+      if (document.hidden){
+        pauseAudio();
+        return;
+      }
+      if (!started) return;
+      lastNow = performance.now()/1000;
+      emaDt = 1/60;
+      if (audioStarted){
+        ensureAudio();
+        syncSequenceAudio();
+      }
+    });
+
+    window.addEventListener('resize', function(){
+      camera.aspect = window.innerWidth/window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+      padCenter = null;
+    });
+    })();
+    </script>
+  </body>
+</html>
